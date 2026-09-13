@@ -1,0 +1,15 @@
+{
+  "id": "example-echo",
+  "name": "Echo 示例插件",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "translateFunction": "translate",
+  "permissions": {
+    "network": [],
+    "timeoutMs": 5000,
+    "maxResponseChars": 131072
+  },
+  "config": [
+    { "key": "prefix", "label": "返回前缀", "default": "echo: " }
+  ]
+}
