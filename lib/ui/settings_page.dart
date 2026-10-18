@@ -5,6 +5,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../app/app_host.dart';
 import '../app/hotkey_spec.dart';
+import '../translate/ai_presets.dart';
 import '../translate/languages.dart';
 import 'app_widgets.dart';
 
@@ -21,6 +22,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _proxy = TextEditingController();
   String _targetLanguage = 'zh-CN';
+  String _aiPresetId = 'custom';
   String _alternateLanguage = 'en';
   final Map<String, Map<String, TextEditingController>> _fields =
       <String, Map<String, TextEditingController>>{};
@@ -38,6 +40,8 @@ class _SettingsPageState extends State<SettingsPage> {
     _proxy.text = config.proxyUrl ?? '';
     _targetLanguage = config.targetLanguage;
     _alternateLanguage = config.alternateLanguage;
+    final aiBaseUrl = config.providerConfigs['ai']?['baseUrl'] ?? '';
+    _aiPresetId = presetForBaseUrl(aiBaseUrl)?.id ?? 'custom';
     _autoSwitch = config.autoSwitchLanguage;
     for (final provider in widget.host.registry.all) {
       if (provider.configFields.isEmpty) continue;
@@ -108,6 +112,17 @@ class _SettingsPageState extends State<SettingsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('设置已保存'), duration: Duration(seconds: 1)),
     );
+  }
+
+  /// 选预设就把 baseUrl / model 填进去，剩下的用户自己改 key。
+  void _applyAiPreset(String presetId) {
+    final preset = presetById(presetId);
+    setState(() {
+      _aiPresetId = presetId;
+      if (preset == null || preset.baseUrl.isEmpty) return;
+      _fields['ai']?['baseUrl']?.text = preset.baseUrl;
+      _fields['ai']?['model']?.text = preset.model;
+    });
   }
 
   /// 一行快捷键：标签 + 当前组合 + 修改按钮。
@@ -287,6 +302,19 @@ class _SettingsPageState extends State<SettingsPage> {
                           title: '${provider.displayName}（${provider.id}）'
                               '${widget.host.providerNeedsConfig(provider.id) ? ' · 未配置' : ''}',
                           children: <Widget>[
+                            if (provider.id == 'ai')
+                              LabeledField(
+                                label: '服务商预设',
+                                child: Container(
+                                  decoration: boxDecoration(scheme),
+                                  child: CompactSelect<String>(
+                                    value: _aiPresetId,
+                                    items: kAiPresets.map((p) => p.id).toList(),
+                                    labelOf: (id) => presetById(id)?.label ?? id,
+                                    onSelected: _applyAiPreset,
+                                  ),
+                                ),
+                              ),
                             for (final field in provider.configFields)
                               LabeledField(
                                 label: field.label,

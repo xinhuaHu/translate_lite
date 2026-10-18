@@ -8,7 +8,7 @@
 |---|---|
 | 划词翻译 | 选中任意文字按默认 `⌘⇧T`，宿主模拟一次 `⌘C` 抓取选区后翻译 |
 | 截图翻译 | 按默认 `⌘⇧O`，框选屏幕区域，走系统 Vision **离线 OCR**，再翻译 |
-| 翻译引擎 | Google（免密钥）/ Bing / OpenAI 兼容（gpt-4o-mini 等）/ JS 插件 |
+| 翻译引擎 | Google（免密钥）/ Bing / **AI（任意 OpenAI 兼容端点，内置 6 家预设）** / JS 插件 |
 | 自动换向 | 源语言与目标语言相同时自动切换方向（中→英、英→中，备用语言可配） |
 | 语言选择 | 源语言／目标语言各 14 种常用语言，支持「自动检测」「自动选择」 |
 | 网络代理 | 设置面板可配，改完立即生效 |
@@ -169,6 +169,48 @@ function translate(text, ctx) {          // ctx: { from, to, scene }
 沙箱里可用的全局只有 `fetchText(url, opts)` / `config` / `log` / `pluginId`；
 `require`、`process`、`fetch` 都是 `undefined`，联网必须走宿主白名单。
 
+## AI 翻译怎么接
+
+不绑定单一厂商，只要端点兼容 OpenAI 的 `/chat/completions` 就能用——这是参考几个开源翻译工具（[pot-app](https://github.com/pot-app/pot-desktop) 的插件体系、[bilingual_book_maker](https://github.com/yihong0618/bilingual_book_maker) 的 `--api_base` 参数）之后选的路线：**换 baseUrl + model 就换家**，不用为每家的 SDK 写适配。
+
+设置 → AI 翻译 → 服务商预设，内置：
+
+| 预设 | 端点 | 默认模型 | 需要 Key |
+|---|---|---|---|
+| OpenAI | `api.openai.com/v1/chat/completions` | `gpt-4o-mini` | 是 |
+| DeepSeek | `api.deepseek.com/v1/chat/completions` | `deepseek-chat` | 是 |
+| 智谱 GLM | `open.bigmodel.cn/api/paas/v4/chat/completions` | `glm-4-flash` | 是 |
+| Moonshot | `api.moonshot.cn/v1/chat/completions` | `moonshot-v1-8k` | 是 |
+| 通义千问 | `dashscope.aliyuncs.com/compatible-mode/v1/...` | `qwen-turbo` | 是 |
+| 本地 Ollama | `127.0.0.1:11434/v1/chat/completions` | `qwen2.5:7b` | **否** |
+| 自定义 | 自己填 | 自己填 | 按需 |
+
+### 提示词设计
+
+系统提示是**固定短模板**，不拼长说明（省 token 也是稳定输出）：
+
+```
+You are a translation engine. Translate the user text into <目标语言>.
+Output only the translation: no explanations, no quotes, no labels, no romanization.
+Keep line breaks, markdown, code, URLs and numbers unchanged.
+```
+
+- **OCR 场景**会自动追加一句：输入来自 OCR，翻译时顺手修掉断词、缺空格、错标点
+- 想自己写就用「自定义系统提示」覆盖；「自定义用户模板」支持 `{text}` `{to}` `{from}` 占位
+- 不带历史对话，每次只发必要上下文
+
+### 工程细节
+
+| 项 | 做法 |
+|---|---|
+| `max_tokens` | 默认 800，硬上限 1500（按项目约定压着，防止一次翻译吃掉额度） |
+| `temperature` | 默认 0.2，可调，夹在 0~1 |
+| 推理模型 | 模型名以 `o1/o3/o4/gpt-5` 开头或含 `reasoner` 时，改用 `max_completion_tokens`，且不发 system 与 temperature |
+| 重试 | 429 / 5xx 退避 800ms 重试一次；401 之类直接报错并把服务端 message 带出来 |
+| 返回清理 | 去掉 ``` 代码围栏、「译文：」前缀、整体引号 |
+| 本地模型 | baseUrl 指向 `127.0.0.1` / `localhost` 时自动判定为免 Key |
+| 长文本 | 与其它引擎一致：超 3000 字符先分块，逐块翻，再合并 |
+
 ## 配置文件
 
 macOS（应用开了沙箱，路径在容器里）：
@@ -189,7 +231,15 @@ macOS（应用开了沙箱，路径在容器里）：
   "alternate": "en",
   "hotkey": "meta+shift+T",
   "ocrHotkey": "meta+shift+O",
-  "providerConfig": { "ai": { "apiKey": "sk-...", "model": "gpt-4o-mini" } }
+  "providerConfig": {
+    "ai": {
+      "apiKey": "sk-...",
+      "baseUrl": "https://api.openai.com/v1/chat/completions",
+      "model": "gpt-4o-mini",
+      "temperature": "0.2",
+      "maxTokens": "800"
+    }
+  }
 }
 ```
 
