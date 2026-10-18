@@ -18,7 +18,8 @@ class FetchPolicy {
   final int maxBytes;
 
   /// 空白名单表示不限制（仅用于本地调试）。
-  bool allowsHost(String host) => allowedHosts.isEmpty || allowedHosts.contains(host);
+  bool allowsHost(String host) =>
+      allowedHosts.isEmpty || allowedHosts.contains(host);
 }
 
 class FetchResponse {
@@ -32,13 +33,19 @@ class FetchResponse {
   Map<String, dynamic> decodeJsonMap() {
     final decoded = jsonDecode(body);
     if (decoded is Map<String, dynamic>) return decoded;
-    throw TranslateException('期望 JSON 对象，实际为 ${decoded.runtimeType}', code: 'bad_json');
+    throw TranslateException(
+      '期望 JSON 对象，实际为 ${decoded.runtimeType}',
+      code: 'bad_json',
+    );
   }
 
   List<dynamic> decodeJsonList() {
     final decoded = jsonDecode(body);
     if (decoded is List) return decoded;
-    throw TranslateException('期望 JSON 数组，实际为 ${decoded.runtimeType}', code: 'bad_json');
+    throw TranslateException(
+      '期望 JSON 数组，实际为 ${decoded.runtimeType}',
+      code: 'bad_json',
+    );
   }
 }
 
@@ -63,13 +70,15 @@ class HttpTransportResponse {
   final String body;
 }
 
-typedef HttpTransport = Future<HttpTransportResponse> Function(HttpTransportRequest request);
+typedef HttpTransport = Future<HttpTransportResponse> Function(
+  HttpTransportRequest request,
+);
 
 /// 受控网络出口。provider 与 JS 插件都只能通过它发请求。
 class HostFetch {
   HostFetch({FetchPolicy? policy, this.proxy, HttpTransport? transport})
-      : policy = policy ?? const FetchPolicy(),
-        _customTransport = transport;
+    : policy = policy ?? const FetchPolicy(),
+      _customTransport = transport;
 
   /// 白名单可随配置变化重建（比如用户把 AI 端点换成别家）。
   FetchPolicy policy;
@@ -112,20 +121,34 @@ class HostFetch {
     String? body,
   }) async {
     if (!policy.allowsHost(url.host)) {
-      throw TranslateException('域名不在白名单: ${url.host}', code: 'host_not_allowed');
+      throw TranslateException(
+        '域名不在白名单: ${url.host}',
+        code: 'host_not_allowed',
+      );
     }
     final HttpTransportResponse raw;
     try {
       raw = await _transport(
-        HttpTransportRequest(url: url, method: method, headers: headers, body: body),
+        HttpTransportRequest(
+          url: url,
+          method: method,
+          headers: headers,
+          body: body,
+        ),
       ).timeout(policy.timeout);
     } on TimeoutException {
-      throw TranslateException('请求超时 ${policy.timeout.inSeconds}s: ${url.host}', code: 'timeout');
+      throw TranslateException(
+        '请求超时 ${policy.timeout.inSeconds}s: ${url.host}',
+        code: 'timeout',
+      );
     } on IOException catch (e) {
       throw TranslateException('网络错误: $e', code: 'network');
     }
     if (raw.body.length > policy.maxBytes) {
-      throw TranslateException('响应超过大小上限 ${policy.maxBytes} 字符', code: 'too_large');
+      throw TranslateException(
+        '响应超过大小上限 ${policy.maxBytes} 字符',
+        code: 'too_large',
+      );
     }
     return FetchResponse(statusCode: raw.statusCode, body: raw.body);
   }

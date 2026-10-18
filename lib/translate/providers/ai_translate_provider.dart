@@ -19,7 +19,8 @@ class AiTranslateProvider extends TranslateProvider {
   final HostFetch fetch;
 
   static const String defaultModel = 'gpt-4o-mini';
-  static const String defaultBaseUrl = 'https://api.openai.com/v1/chat/completions';
+  static const String defaultBaseUrl =
+      'https://api.openai.com/v1/chat/completions';
   static const int defaultMaxTokens = 800;
   static const int maxTokensCap = 1500;
   static const double defaultTemperature = 0.2;
@@ -55,7 +56,12 @@ class AiTranslateProvider extends TranslateProvider {
       hint: 'https://api.deepseek.com/v1/chat/completions',
       defaultValue: defaultBaseUrl,
     ),
-    ConfigField(key: 'model', label: '模型', hint: 'gpt-4o-mini', defaultValue: defaultModel),
+    ConfigField(
+      key: 'model',
+      label: '模型',
+      hint: 'gpt-4o-mini',
+      defaultValue: defaultModel,
+    ),
     ConfigField(
       key: 'temperature',
       label: 'temperature',
@@ -87,7 +93,9 @@ class AiTranslateProvider extends TranslateProvider {
     _model = _clean(config['model']) ?? defaultModel;
     _systemPrompt = _clean(config['systemPrompt']);
     _userTemplate = _clean(config['userTemplate']);
-    _temperature = _clampTemperature(double.tryParse(config['temperature'] ?? ''));
+    _temperature = _clampTemperature(
+      double.tryParse(config['temperature'] ?? ''),
+    );
     final rawTokens = int.tryParse(config['maxTokens'] ?? '');
     _maxTokens = (rawTokens ?? defaultMaxTokens).clamp(1, maxTokensCap);
   }
@@ -128,7 +136,7 @@ class AiTranslateProvider extends TranslateProvider {
     if (custom != null) return custom;
     final ocrRule = scene == TranslateScene.ocr
         ? ' The text comes from OCR: silently repair obvious recognition errors '
-            '(broken words, missing spaces, wrong punctuation) while translating.'
+              '(broken words, missing spaces, wrong punctuation) while translating.'
         : '';
     return 'You are a translation engine. Translate the user text into $to. '
         'Output only the translation: no explanations, no quotes, no labels, '
@@ -181,7 +189,8 @@ class AiTranslateProvider extends TranslateProvider {
     final uri = _endpoint;
     final body = buildBody(request);
     final headers = <String, String>{
-      if (apiKey != null && apiKey.isNotEmpty) 'authorization': 'Bearer $apiKey',
+      if (apiKey != null && apiKey.isNotEmpty)
+        'authorization': 'Bearer $apiKey',
     };
 
     FetchResponse response = await fetch.postJson(uri, body, headers: headers);
@@ -210,7 +219,9 @@ class AiTranslateProvider extends TranslateProvider {
       final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) {
         final error = decoded['error'];
-        if (error is Map && error['message'] is String) return error['message'] as String;
+        if (error is Map && error['message'] is String) {
+          return error['message'] as String;
+        }
         if (error is String) return error;
       }
     } on FormatException {
@@ -232,7 +243,9 @@ class AiTranslateProvider extends TranslateProvider {
     if (content is List) {
       final buffer = StringBuffer();
       for (final part in content) {
-        if (part is Map && part['text'] is String) buffer.write(part['text'] as String);
+        if (part is Map && part['text'] is String) {
+          buffer.write(part['text'] as String);
+        }
       }
       return _cleanOutput(buffer.toString());
     }
@@ -246,7 +259,10 @@ class AiTranslateProvider extends TranslateProvider {
     final fenced = fence.firstMatch(text);
     if (fenced != null) text = fenced.group(1)!.trim();
 
-    final label = RegExp(r'^(译文|翻译|Translation|Translated)\s*[:：]\s*', caseSensitive: false);
+    final label = RegExp(
+      r'^(译文|翻译|Translation|Translated)\s*[:：]\s*',
+      caseSensitive: false,
+    );
     text = text.replaceFirst(label, '').trim();
 
     if (text.length >= 2 &&
@@ -258,7 +274,8 @@ class AiTranslateProvider extends TranslateProvider {
   }
 
   /// 估算 token 数，用于分块前的预判（4 字符 ≈ 1 token）。
-  static int estimateTokens(String text) => (utf8.encode(text).length / 4).ceil();
+  static int estimateTokens(String text) =>
+      (utf8.encode(text).length / 4).ceil();
 
   /// 供设置页回显：当前 baseUrl 对应哪个预设。
   AiPreset? get currentPreset => presetForBaseUrl(_baseUrl);

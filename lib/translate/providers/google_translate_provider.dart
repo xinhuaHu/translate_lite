@@ -31,7 +31,10 @@ class GoogleTranslateProvider extends TranslateProvider {
 
     final response = await fetch.send(url: uri);
     if (!response.isOk) {
-      throw TranslateException('Google 返回 ${response.statusCode}', code: 'http_${response.statusCode}');
+      throw TranslateException(
+        'Google 返回 ${response.statusCode}',
+        code: 'http_${response.statusCode}',
+      );
     }
 
     final data = response.decodeJsonList();
@@ -46,7 +49,9 @@ class GoogleTranslateProvider extends TranslateProvider {
       }
     }
 
-    final detected = (data.length > 2 && data[2] is String) ? data[2] as String : null;
+    final detected = (data.length > 2 && data[2] is String)
+        ? data[2] as String
+        : null;
     return TranslateResult(
       text: buffer.toString(),
       providerId: id,

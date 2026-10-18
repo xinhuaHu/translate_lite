@@ -17,41 +17,45 @@ class HotkeySpec {
   final String keyLabel;
   final List<HotKeyModifier> modifiers;
 
-  static const Map<String, HotKeyModifier> _modifierAliases = <String, HotKeyModifier>{
-    'meta': HotKeyModifier.meta,
-    'cmd': HotKeyModifier.meta,
-    'command': HotKeyModifier.meta,
-    'super': HotKeyModifier.meta,
-    'ctrl': HotKeyModifier.control,
-    'control': HotKeyModifier.control,
-    'alt': HotKeyModifier.alt,
-    'option': HotKeyModifier.alt,
-    'opt': HotKeyModifier.alt,
-    'shift': HotKeyModifier.shift,
-  };
+  static const Map<String, HotKeyModifier> _modifierAliases =
+      <String, HotKeyModifier>{
+        'meta': HotKeyModifier.meta,
+        'cmd': HotKeyModifier.meta,
+        'command': HotKeyModifier.meta,
+        'super': HotKeyModifier.meta,
+        'ctrl': HotKeyModifier.control,
+        'control': HotKeyModifier.control,
+        'alt': HotKeyModifier.alt,
+        'option': HotKeyModifier.alt,
+        'opt': HotKeyModifier.alt,
+        'shift': HotKeyModifier.shift,
+      };
 
   static String modifierLabel(HotKeyModifier modifier) => switch (modifier) {
-        HotKeyModifier.meta => 'meta',
-        HotKeyModifier.control => 'ctrl',
-        HotKeyModifier.alt => 'alt',
-        HotKeyModifier.shift => 'shift',
-        _ => modifier.name,
-      };
+    HotKeyModifier.meta => 'meta',
+    HotKeyModifier.control => 'ctrl',
+    HotKeyModifier.alt => 'alt',
+    HotKeyModifier.shift => 'shift',
+    _ => modifier.name,
+  };
 
   /// 逻辑键名 -> 键。惰性建表，一次约一千条。
   /// 比较时忽略大小写和空格，这样 `ArrowUp` 和 `Arrow Up` 都能认。
   /// 注意：空格键的 keyLabel 就是一个空格，归一化后为空串，得单独补别名。
   static final Map<String, LogicalKeyboardKey> _keysByLabel =
       <String, LogicalKeyboardKey>{
-    for (final key in LogicalKeyboardKey.knownLogicalKeys)
-      if (_normalize(key.keyLabel).isNotEmpty) _normalize(key.keyLabel): key,
-    'space': LogicalKeyboardKey.space,
-    'spacebar': LogicalKeyboardKey.space,
-  };
+        for (final key in LogicalKeyboardKey.knownLogicalKeys)
+          if (_normalize(key.keyLabel).isNotEmpty)
+            _normalize(key.keyLabel): key,
+        'space': LogicalKeyboardKey.space,
+        'spacebar': LogicalKeyboardKey.space,
+      };
 
-  static String _normalize(String label) => label.toLowerCase().replaceAll(' ', '');
+  static String _normalize(String label) =>
+      label.toLowerCase().replaceAll(' ', '');
 
-  static LogicalKeyboardKey? findKey(String label) => _keysByLabel[_normalize(label)];
+  static LogicalKeyboardKey? findKey(String label) =>
+      _keysByLabel[_normalize(label)];
 
   static HotkeySpec? parse(String raw) {
     final tokens = raw
@@ -87,7 +91,8 @@ class HotkeySpec {
   }
 
   /// 展示用的主键名。空格键的原始 label 是空白字符，显示成 Space。
-  String get displayKeyLabel => _normalize(keyLabel).isEmpty ? 'Space' : keyLabel;
+  String get displayKeyLabel =>
+      _normalize(keyLabel).isEmpty ? 'Space' : keyLabel;
 
   String get label =>
       <String>[...modifiers.map(modifierLabel), displayKeyLabel].join('+');

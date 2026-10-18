@@ -16,12 +16,12 @@ void main() {
   final skipReason = enabled ? null : '实时网络测试，设置 FTL_LIVE=1 才跑';
 
   HostFetch liveFetch() => HostFetch(
-        policy: const FetchPolicy(
-          allowedHosts: <String>{GoogleTranslateProvider.host},
-          timeout: Duration(seconds: 20),
-        ),
-        proxy: ProxyConfig.detect(),
-      );
+    policy: const FetchPolicy(
+      allowedHosts: <String>{GoogleTranslateProvider.host},
+      timeout: Duration(seconds: 20),
+    ),
+    proxy: ProxyConfig.detect(),
+  );
 
   test('经代理访问 Google 翻译端点并解析结果', () async {
     final provider = GoogleTranslateProvider(fetch: liveFetch());
@@ -42,7 +42,8 @@ void main() {
     print('LIVE 路由: $decision');
     expect(decision.to, 'en', reason: '中文 + 目标中文 必须换向到英文');
 
-    final registry = ProviderRegistry()..register(GoogleTranslateProvider(fetch: liveFetch()));
+    final registry = ProviderRegistry()
+      ..register(GoogleTranslateProvider(fetch: liveFetch()));
     final service = TranslateService(registry: registry, fetch: liveFetch());
     final result = await service.translate(
       'google',
@@ -53,7 +54,10 @@ void main() {
     print('LIVE 中->英: ${result.text}');
     expect(result.text, isNotEmpty);
     // 译文里不该再有汉字
-    expect(RegExp(r'[\u4e00-\u9fff]').hasMatch(result.text), isFalse,
-        reason: '换向后不该再输出中文：${result.text}');
+    expect(
+      RegExp(r'[\u4e00-\u9fff]').hasMatch(result.text),
+      isFalse,
+      reason: '换向后不该再输出中文：${result.text}',
+    );
   }, skip: skipReason);
 }

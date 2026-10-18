@@ -10,39 +10,44 @@ import 'package:translate_lite/translate/models.dart';
 import 'fake_js_runtime.dart';
 
 PluginManifest buildManifest() => PluginManifest.parse(
-      jsonEncode(<String, Object>{
-        'id': 'demo',
-        'name': 'Demo 插件',
-        'entry': 'index.js',
-        'permissions': <String, Object>{'network': <String>['api.example.com']},
-        'config': <Object>[
-          <String, Object>{'key': 'prefix', 'default': 'echo: '},
-        ],
-      }),
-      directoryName: 'demo',
-    );
+  jsonEncode(<String, Object>{
+    'id': 'demo',
+    'name': 'Demo 插件',
+    'entry': 'index.js',
+    'permissions': <String, Object>{
+      'network': <String>['api.example.com'],
+    },
+    'config': <Object>[
+      <String, Object>{'key': 'prefix', 'default': 'echo: '},
+    ],
+  }),
+  directoryName: 'demo',
+);
 
 HostFetch noopFetch() => HostFetch(
-      transport: (request) async => const HttpTransportResponse(statusCode: 200, body: 'ok'),
-    );
+  transport: (request) async =>
+      const HttpTransportResponse(statusCode: 200, body: 'ok'),
+);
 
 JsTranslateProvider providerWith(FakeJsRuntime runtime) => JsTranslateProvider(
-      manifest: buildManifest(),
-      source: 'function translate(text, ctx) {}',
-      runtime: runtime,
-      fetch: noopFetch(),
-    );
+  manifest: buildManifest(),
+  source: 'function translate(text, ctx) {}',
+  runtime: runtime,
+  fetch: noopFetch(),
+);
 
 void main() {
   const request = TranslateRequest(text: 'hi', to: 'zh-CN');
 
   test('解析 Map 返回值', () async {
-    final provider = providerWith(FakeJsRuntime((fn, args, globals) async {
-      expect(fn, 'translate');
-      expect(args.first, 'hi');
-      expect((args[1]! as Map<String, Object?>)['to'], 'zh-CN');
-      return <String, Object?>{'text': '你好', 'detectedSource': 'en'};
-    }));
+    final provider = providerWith(
+      FakeJsRuntime((fn, args, globals) async {
+        expect(fn, 'translate');
+        expect(args.first, 'hi');
+        expect((args[1]! as Map<String, Object?>)['to'], 'zh-CN');
+        return <String, Object?>{'text': '你好', 'detectedSource': 'en'};
+      }),
+    );
     final result = await provider.translate(request);
     expect(result.text, '你好');
     expect(result.detectedSource, 'en');
@@ -58,19 +63,25 @@ void main() {
   });
 
   test('返回值类型非法时报错', () async {
-    final provider = providerWith(FakeJsRuntime((fn, args, globals) async => null));
+    final provider = providerWith(
+      FakeJsRuntime((fn, args, globals) async => null),
+    );
     expect(
       () => provider.translate(request),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'bad_payload')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'bad_payload'),
+      ),
     );
   });
 
   test('沙箱注入受控 globals 与默认配置', () async {
     late Map<String, Object?> captured;
-    final provider = providerWith(FakeJsRuntime((fn, args, globals) async {
-      captured = globals;
-      return 'ok';
-    }));
+    final provider = providerWith(
+      FakeJsRuntime((fn, args, globals) async {
+        captured = globals;
+        return 'ok';
+      }),
+    );
     await provider.init(const ProviderConfig());
     await provider.translate(request);
     expect(captured.keys, containsAll(<String>['fetchText', 'config', 'log']));
@@ -89,7 +100,13 @@ void main() {
     expect(runtime.isAvailable, isFalse);
     expect(
       () => unbound.translate(request),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'js_engine_unbound')),
+      throwsA(
+        isA<TranslateException>().having(
+          (e) => e.code,
+          'code',
+          'js_engine_unbound',
+        ),
+      ),
     );
     expect(provider.id, 'demo');
   });

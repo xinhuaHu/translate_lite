@@ -24,8 +24,18 @@ class BingTranslateProvider extends TranslateProvider {
 
   @override
   List<ConfigField> get configFields => const <ConfigField>[
-    ConfigField(key: 'apiKey', label: 'API Key', secret: true, hint: 'Azure 订阅密钥'),
-    ConfigField(key: 'region', label: 'Region', hint: '例如 eastasia', defaultValue: 'global'),
+    ConfigField(
+      key: 'apiKey',
+      label: 'API Key',
+      secret: true,
+      hint: 'Azure 订阅密钥',
+    ),
+    ConfigField(
+      key: 'region',
+      label: 'Region',
+      hint: '例如 eastasia',
+      defaultValue: 'global',
+    ),
   ];
 
   @override
@@ -58,7 +68,10 @@ class BingTranslateProvider extends TranslateProvider {
     );
 
     if (!response.isOk) {
-      throw TranslateException('Bing 返回 ${response.statusCode}', code: 'http_${response.statusCode}');
+      throw TranslateException(
+        'Bing 返回 ${response.statusCode}',
+        code: 'http_${response.statusCode}',
+      );
     }
 
     final data = response.decodeJsonList();
@@ -76,7 +89,9 @@ class BingTranslateProvider extends TranslateProvider {
     return TranslateResult(
       text: (top['text'] as String?) ?? '',
       providerId: id,
-      detectedSource: (first['detectedLanguage'] as Map<String, dynamic>?)?['language'] as String?,
+      detectedSource:
+          (first['detectedLanguage'] as Map<String, dynamic>?)?['language']
+              as String?,
     );
   }
 }

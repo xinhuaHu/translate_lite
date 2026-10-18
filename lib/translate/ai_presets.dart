@@ -50,7 +50,8 @@ const List<AiPreset> kAiPresets = <AiPreset>[
   AiPreset(
     id: 'qwen',
     label: '通义千问',
-    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+    baseUrl:
+        'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
     model: 'qwen-turbo',
   ),
   AiPreset(

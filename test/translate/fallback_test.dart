@@ -38,7 +38,10 @@ void main() {
         ..register(ai),
     );
 
-    final result = await service.translateWithFallback(<String>['google', 'ai'], request);
+    final result = await service.translateWithFallback(<String>[
+      'google',
+      'ai',
+    ], request);
     expect(result.providerId, 'google');
     expect(ai.calls, 0);
   });
@@ -52,7 +55,10 @@ void main() {
         ..register(ai),
     );
 
-    final result = await service.translateWithFallback(<String>['google', 'ai'], request);
+    final result = await service.translateWithFallback(<String>[
+      'google',
+      'ai',
+    ], request);
     expect(result.providerId, 'ai');
     expect(result.text, '[ai] 你好');
     expect(google.calls, 1);
@@ -90,7 +96,9 @@ void main() {
 
     expect(
       () => service.translateWithFallback(<String>['google', 'ai'], request),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'http_500')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'http_500'),
+      ),
     );
   });
 
@@ -98,7 +106,9 @@ void main() {
     final service = TranslateService(registry: ProviderRegistry());
     expect(
       () => service.translateWithFallback(<String>['nope'], request),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'no_provider')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'no_provider'),
+      ),
     );
   });
 

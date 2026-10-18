@@ -5,7 +5,11 @@ import 'dart:io';
 /// dart:io 的 HttpClient 只支持 HTTP 代理（PROXY 指令），
 /// 不支持 socks5，所以 socks 地址会被忽略。
 class ProxyConfig {
-  const ProxyConfig({required this.host, required this.port, this.bypassLocalhost = true});
+  const ProxyConfig({
+    required this.host,
+    required this.port,
+    this.bypassLocalhost = true,
+  });
 
   final String host;
   final int port;
@@ -42,7 +46,8 @@ class ProxyConfig {
   String get url => 'http://$host:$port';
 
   String directiveFor(Uri uri) {
-    if (bypassLocalhost && (uri.host == 'localhost' || uri.host == '127.0.0.1')) {
+    if (bypassLocalhost &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1')) {
       return 'DIRECT';
     }
     return 'PROXY $host:$port';

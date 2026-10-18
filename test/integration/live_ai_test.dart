@@ -18,7 +18,8 @@ void main() {
 
   Map<String, String> loadAiConfig() {
     final home = Platform.environment['HOME'] ?? '.';
-    final path = Platform.environment['FTL_APP_CONFIG'] ??
+    final path =
+        Platform.environment['FTL_APP_CONFIG'] ??
         '$home/Library/Containers/com.lan.translate.flutterTranslateLite/Data/'
             'Library/Application Support/translate_lite/config.json';
     final file = File(path);
@@ -37,7 +38,10 @@ void main() {
     expect(config['apiKey']?.isNotEmpty, isTrue, reason: '应用配置里没有 ai.apiKey');
 
     final fetch = HostFetch(
-      policy: const FetchPolicy(timeout: Duration(seconds: 40), maxBytes: 1024 * 1024),
+      policy: const FetchPolicy(
+        timeout: Duration(seconds: 40),
+        maxBytes: 1024 * 1024,
+      ),
       proxy: ProxyConfig.detect(),
     );
     final provider = AiTranslateProvider(fetch: fetch);
@@ -64,7 +68,10 @@ void main() {
     );
 
     final toChinese = await provider.translate(
-      const TranslateRequest(text: 'Good morning, have a nice day.', to: 'zh-CN'),
+      const TranslateRequest(
+        text: 'Good morning, have a nice day.',
+        to: 'zh-CN',
+      ),
     );
     // ignore: avoid_print
     print('英->中: ${toChinese.text}');

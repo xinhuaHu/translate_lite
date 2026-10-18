@@ -57,12 +57,22 @@ class PluginManifest {
       throw TranslateException('manifest id 非法: $id', code: 'bad_manifest');
     }
     if (id != directoryName) {
-      throw TranslateException('manifest id($id) 与目录名($directoryName) 不一致', code: 'bad_manifest');
+      throw TranslateException(
+        'manifest id($id) 与目录名($directoryName) 不一致',
+        code: 'bad_manifest',
+      );
     }
 
     final entry = decoded['entry'];
-    if (entry is! String || entry.isEmpty || entry.contains('/') || entry.contains('\\') || !entry.endsWith('.js')) {
-      throw TranslateException('entry 必须是单层 .js 文件名: $entry', code: 'bad_manifest');
+    if (entry is! String ||
+        entry.isEmpty ||
+        entry.contains('/') ||
+        entry.contains('\\') ||
+        !entry.endsWith('.js')) {
+      throw TranslateException(
+        'entry 必须是单层 .js 文件名: $entry',
+        code: 'bad_manifest',
+      );
     }
 
     final permissions = decoded['permissions'];
@@ -73,14 +83,22 @@ class PluginManifest {
       final rawHosts = permissions['network'];
       if (rawHosts is List) {
         for (final host in rawHosts) {
-          if (host is! String || host.isEmpty || host.contains('/') || host.contains('://')) {
-            throw TranslateException('network 白名单项非法: $host', code: 'bad_manifest');
+          if (host is! String ||
+              host.isEmpty ||
+              host.contains('/') ||
+              host.contains('://')) {
+            throw TranslateException(
+              'network 白名单项非法: $host',
+              code: 'bad_manifest',
+            );
           }
           hosts.add(host);
         }
       }
       final rawTimeout = permissions['timeoutMs'];
-      if (rawTimeout is int && rawTimeout > 0) timeout = Duration(milliseconds: rawTimeout);
+      if (rawTimeout is int && rawTimeout > 0) {
+        timeout = Duration(milliseconds: rawTimeout);
+      }
       final rawMax = permissions['maxResponseChars'];
       if (rawMax is int && rawMax > 0) maxResponseChars = rawMax;
     }
@@ -89,7 +107,9 @@ class PluginManifest {
     final rawFields = decoded['config'];
     if (rawFields is List) {
       for (final field in rawFields) {
-        if (field is Map<String, dynamic>) fields.add(PluginConfigField.fromJson(field));
+        if (field is Map<String, dynamic>) {
+          fields.add(PluginConfigField.fromJson(field));
+        }
       }
     }
 
@@ -104,7 +124,8 @@ class PluginManifest {
         maxResponseChars: maxResponseChars,
       ),
       configFields: fields,
-      translateFunction: (decoded['translateFunction'] as String?) ?? 'translate',
+      translateFunction:
+          (decoded['translateFunction'] as String?) ?? 'translate',
     );
   }
 }

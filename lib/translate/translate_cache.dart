@@ -14,8 +14,8 @@ class TranslateCache {
     this.maxEntries = 256,
     this.ttl = const Duration(hours: 12),
     DateTime Function()? clock,
-  })  : assert(maxEntries > 0),
-        _clock = clock ?? DateTime.now;
+  }) : assert(maxEntries > 0),
+       _clock = clock ?? DateTime.now;
 
   final int maxEntries;
   final Duration ttl;

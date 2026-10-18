@@ -9,7 +9,9 @@ void main() {
   test('ConfigField.fromJson 缺 key 时报错', () {
     expect(
       () => ConfigField.fromJson(<String, dynamic>{'label': 'x'}),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest'),
+      ),
     );
   });
 

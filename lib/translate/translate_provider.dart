@@ -25,7 +25,8 @@ abstract class TranslateProvider {
 }
 
 class ProviderRegistry {
-  final Map<String, TranslateProvider> _providers = <String, TranslateProvider>{};
+  final Map<String, TranslateProvider> _providers =
+      <String, TranslateProvider>{};
 
   void register(TranslateProvider provider) {
     _providers[provider.id] = provider;
@@ -37,7 +38,8 @@ class ProviderRegistry {
 
   TranslateProvider? byId(String id) => _providers[id];
 
-  List<TranslateProvider> get all => List<TranslateProvider>.unmodifiable(_providers.values);
+  List<TranslateProvider> get all =>
+      List<TranslateProvider>.unmodifiable(_providers.values);
 
   Iterable<String> get ids => _providers.keys;
 

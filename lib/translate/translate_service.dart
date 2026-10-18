@@ -12,9 +12,9 @@ class TranslateService {
     HostFetch? fetch,
     TranslateCache? cache,
     TextChunker? chunker,
-  })  : fetch = fetch ?? HostFetch(),
-        cache = cache ?? TranslateCache(),
-        chunker = chunker ?? const TextChunker();
+  }) : fetch = fetch ?? HostFetch(),
+       cache = cache ?? TranslateCache(),
+       chunker = chunker ?? const TextChunker();
 
   final ProviderRegistry registry;
   final HostFetch fetch;
@@ -28,7 +28,10 @@ class TranslateService {
   }) async {
     final provider = registry.byId(providerId);
     if (provider == null) {
-      throw TranslateException('未注册的 provider: $providerId', code: 'unknown_provider');
+      throw TranslateException(
+        '未注册的 provider: $providerId',
+        code: 'unknown_provider',
+      );
     }
     if (request.text.trim().isEmpty) {
       return TranslateResult(text: '', providerId: providerId);

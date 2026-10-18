@@ -76,7 +76,10 @@ class JsTranslateProvider extends TranslateProvider {
         detectedSource: detected is String ? detected : null,
       );
     }
-    throw TranslateException('插件 $id 返回类型非法: ${raw.runtimeType}', code: 'bad_payload');
+    throw TranslateException(
+      '插件 $id 返回类型非法: ${raw.runtimeType}',
+      code: 'bad_payload',
+    );
   }
 
   Future<JsSandbox> _ensureSandbox() async {

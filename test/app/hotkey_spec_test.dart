@@ -7,7 +7,10 @@ void main() {
     final spec = HotkeySpec.parse('meta+shift+T');
     expect(spec, isNotNull);
     expect(spec!.keyLabel, 'T');
-    expect(spec.modifiers, <HotKeyModifier>[HotKeyModifier.meta, HotKeyModifier.shift]);
+    expect(spec.modifiers, <HotKeyModifier>[
+      HotKeyModifier.meta,
+      HotKeyModifier.shift,
+    ]);
     expect(spec.label, 'meta+shift+T');
   });
 

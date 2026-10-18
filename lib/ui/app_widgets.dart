@@ -6,20 +6,23 @@ import 'package:window_manager/window_manager.dart';
 Color boxColor(ColorScheme scheme) =>
     scheme.surfaceContainerHighest.withValues(alpha: 0.6);
 
-BoxDecoration boxDecoration(ColorScheme scheme, {double radius = 12}) => BoxDecoration(
+BoxDecoration boxDecoration(ColorScheme scheme, {double radius = 12}) =>
+    BoxDecoration(
       color: boxColor(scheme),
       borderRadius: BorderRadius.circular(radius),
     );
 
 /// 占位提示文字：比正文浅一档，避免和真实输入混淆。
-TextStyle hintTextStyle(ColorScheme scheme, {double fontSize = 14}) => TextStyle(
+TextStyle hintTextStyle(ColorScheme scheme, {double fontSize = 14}) =>
+    TextStyle(
       color: scheme.onSurfaceVariant.withValues(alpha: 0.45),
       fontSize: fontSize,
       fontWeight: FontWeight.w400,
     );
 
 /// 无边框的裸输入框（翻译页那两个浅灰块里用）。
-InputDecoration borderlessInput(ColorScheme scheme, {String? hint}) => InputDecoration(
+InputDecoration borderlessInput(ColorScheme scheme, {String? hint}) =>
+    InputDecoration(
       border: InputBorder.none,
       hintText: hint,
       hintStyle: hintTextStyle(scheme),
@@ -77,7 +80,12 @@ class FilledBox extends StatelessWidget {
 }
 
 class IconAction extends StatelessWidget {
-  const IconAction({super.key, required this.icon, required this.tooltip, this.onTap});
+  const IconAction({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    this.onTap,
+  });
 
   final IconData icon;
   final String tooltip;
@@ -143,7 +151,12 @@ class SectionCard extends StatelessWidget {
 
 /// 页面顶栏：可拖拽移动窗口。
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, this.leading, this.title, this.actions = const <Widget>[]});
+  const PageHeader({
+    super.key,
+    this.leading,
+    this.title,
+    this.actions = const <Widget>[],
+  });
 
   final Widget? leading;
   final String? title;
@@ -161,7 +174,9 @@ class PageHeader extends StatelessWidget {
               padding: const EdgeInsets.only(left: 4),
               child: Text(
                 title!,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           const Spacer(),
@@ -218,20 +233,20 @@ class LabeledField extends StatelessWidget {
 
 /// 小号文字按钮（保存之类）。
 ButtonStyle smallTextButton() => TextButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      minimumSize: const Size(0, 30),
-      textStyle: const TextStyle(fontSize: 13),
-    );
+  visualDensity: VisualDensity.compact,
+  padding: const EdgeInsets.symmetric(horizontal: 10),
+  minimumSize: const Size(0, 30),
+  textStyle: const TextStyle(fontSize: 13),
+);
 
 /// 小号描边按钮（修改、如何解决之类）。
 ButtonStyle smallOutlinedButton() => OutlinedButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      minimumSize: const Size(0, 30),
-      textStyle: const TextStyle(fontSize: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    );
+  visualDensity: VisualDensity.compact,
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  minimumSize: const Size(0, 30),
+  textStyle: const TextStyle(fontSize: 12),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+);
 
 /// 紧凑下拉：替代行高被锁死在 48 的 DropdownButton / PopupMenuItem。
 class CompactSelect<T> extends StatelessWidget {
@@ -262,7 +277,9 @@ class CompactSelect<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: 13);
-    final align = textAlign == TextAlign.right ? Alignment.centerRight : Alignment.centerLeft;
+    final align = textAlign == TextAlign.right
+        ? Alignment.centerRight
+        : Alignment.centerLeft;
 
     // 菜单宽度对齐触发控件：用 LayoutBuilder 拿到本控件宽度，再钉给菜单。
     return LayoutBuilder(
@@ -271,7 +288,9 @@ class CompactSelect<T> extends StatelessWidget {
         final hasWidth = width.isFinite && width > 0;
         return MenuAnchor(
           style: MenuStyle(
-            padding: WidgetStateProperty.all(const EdgeInsets.symmetric(vertical: 4)),
+            padding: WidgetStateProperty.all(
+              const EdgeInsets.symmetric(vertical: 4),
+            ),
             shape: WidgetStateProperty.all(
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -294,7 +313,8 @@ class CompactSelect<T> extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   textStyle: labelStyle,
                 ),
-                child: itemBuilder?.call(item) ??
+                child:
+                    itemBuilder?.call(item) ??
                     Align(
                       alignment: align,
                       child: Text(labelOf(item), style: labelStyle),
@@ -303,7 +323,8 @@ class CompactSelect<T> extends StatelessWidget {
           ],
           builder: (context, controller, _) => InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => controller.isOpen ? controller.close() : controller.open(),
+            onTap: () =>
+                controller.isOpen ? controller.close() : controller.open(),
             child: Container(
               height: height,
               padding: const EdgeInsets.symmetric(horizontal: 10),

@@ -8,11 +8,7 @@ import 'plugin_manifest.dart';
 
 /// 扫描 `plugins/<id>/manifest.json`，加载 index.js 并组装成 provider。
 class PluginLoader {
-  PluginLoader({
-    required this.runtime,
-    required this.fetch,
-    this.logger,
-  });
+  PluginLoader({required this.runtime, required this.fetch, this.logger});
 
   final JsRuntime runtime;
   final HostFetch fetch;
@@ -24,8 +20,7 @@ class PluginLoader {
     if (!dir.existsSync()) return const <PluginManifest>[];
 
     final manifests = <PluginManifest>[];
-    final entries = dir.listSync()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final entries = dir.listSync()..sort((a, b) => a.path.compareTo(b.path));
 
     for (final entry in entries) {
       if (entry is! Directory) continue;
@@ -37,7 +32,10 @@ class PluginLoader {
       }
       try {
         manifests.add(
-          PluginManifest.parse(manifestFile.readAsStringSync(), directoryName: name),
+          PluginManifest.parse(
+            manifestFile.readAsStringSync(),
+            directoryName: name,
+          ),
         );
       } on TranslateException catch (e) {
         logger?.call('跳过 $name：${e.message}');
@@ -56,7 +54,10 @@ class PluginLoader {
   }) async {
     final script = File('$pluginsDir/${manifest.id}/${manifest.entry}');
     if (!script.existsSync()) {
-      throw TranslateException('插件 ${manifest.id} 缺少入口文件 ${manifest.entry}', code: 'missing_entry');
+      throw TranslateException(
+        '插件 ${manifest.id} 缺少入口文件 ${manifest.entry}',
+        code: 'missing_entry',
+      );
     }
     final provider = JsTranslateProvider(
       manifest: manifest,

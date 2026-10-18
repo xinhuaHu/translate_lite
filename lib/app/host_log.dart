@@ -3,14 +3,16 @@ import 'dart:io';
 /// 宿主日志：追加写，超过上限就滚动一份，写失败绝不影响主流程。
 class HostLog {
   HostLog({File? file, this.maxBytes = 1024 * 1024})
-      : file = file ?? defaultFile();
+    : file = file ?? defaultFile();
 
   final File file;
   final int maxBytes;
 
   static File defaultFile() {
     final home = Platform.environment['HOME'] ?? '.';
-    return File('$home/Library/Application Support/translate_lite/logs/app.log');
+    return File(
+      '$home/Library/Application Support/translate_lite/logs/app.log',
+    );
   }
 
   void write(String message) {

@@ -22,12 +22,16 @@ void main() {
   test('首次启动把内置插件铺到用户目录', () async {
     final written = await PluginSeeder(loadAsset: fakeLoader).seed(root.path);
     expect(written, 2);
-    expect(File('${root.path}/example-echo/manifest.json').existsSync(), isTrue);
+    expect(
+      File('${root.path}/example-echo/manifest.json').existsSync(),
+      isTrue,
+    );
     expect(File('${root.path}/example-echo/index.js').existsSync(), isTrue);
   });
 
   test('已存在就不覆盖（用户改过的插件不会被冲掉）', () async {
-    final dir = Directory('${root.path}/example-echo')..createSync(recursive: true);
+    final dir = Directory('${root.path}/example-echo')
+      ..createSync(recursive: true);
     File('${dir.path}/index.js').writeAsStringSync('// 用户自己改的');
 
     final written = await PluginSeeder(loadAsset: fakeLoader).seed(root.path);

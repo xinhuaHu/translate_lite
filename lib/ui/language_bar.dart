@@ -37,7 +37,10 @@ class LanguageBar extends StatelessWidget {
           Expanded(
             child: CompactSelect<String>(
               value: source,
-              items: <String>[kAutoDetect.code, ...kLanguages.map((l) => l.code)],
+              items: <String>[
+                kAutoDetect.code,
+                ...kLanguages.map((l) => l.code),
+              ],
               labelOf: _sourceLabel,
               onSelected: onSourceChanged,
             ),
@@ -54,7 +57,10 @@ class LanguageBar extends StatelessWidget {
           Expanded(
             child: CompactSelect<String>(
               value: target,
-              items: <String>[kAutoTarget.code, ...kLanguages.map((l) => l.code)],
+              items: <String>[
+                kAutoTarget.code,
+                ...kLanguages.map((l) => l.code),
+              ],
               labelOf: _targetLabel,
               onSelected: onTargetChanged,
             ),

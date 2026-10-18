@@ -26,23 +26,35 @@ void main() {
 
   test('白名单外域名被拒绝', () async {
     final fetch = HostFetch(
-      policy: const FetchPolicy(allowedHosts: <String>{'translate.googleapis.com'}),
-      transport: (request) async => const HttpTransportResponse(statusCode: 200, body: '{}'),
+      policy: const FetchPolicy(
+        allowedHosts: <String>{'translate.googleapis.com'},
+      ),
+      transport: (request) async =>
+          const HttpTransportResponse(statusCode: 200, body: '{}'),
     );
     expect(
       () => fetch.send(url: Uri.https('evil.example.com', '/')),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'host_not_allowed')),
+      throwsA(
+        isA<TranslateException>().having(
+          (e) => e.code,
+          'code',
+          'host_not_allowed',
+        ),
+      ),
     );
   });
 
   test('响应超过大小上限被拒绝', () async {
     final fetch = HostFetch(
       policy: const FetchPolicy(maxBytes: 16),
-      transport: (request) async => HttpTransportResponse(statusCode: 200, body: 'x' * 64),
+      transport: (request) async =>
+          HttpTransportResponse(statusCode: 200, body: 'x' * 64),
     );
     expect(
       () => fetch.send(url: Uri.https('a.com', '/')),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'too_large')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'too_large'),
+      ),
     );
   });
 
@@ -56,7 +68,9 @@ void main() {
     );
     expect(
       () => fetch.send(url: Uri.https('a.com', '/')),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'timeout')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'timeout'),
+      ),
     );
   });
 }

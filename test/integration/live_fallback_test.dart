@@ -20,7 +20,8 @@ void main() {
 
   Map<String, String> loadAiConfig() {
     final home = Platform.environment['HOME'] ?? '.';
-    final path = Platform.environment['FTL_APP_CONFIG'] ??
+    final path =
+        Platform.environment['FTL_APP_CONFIG'] ??
         '$home/Library/Containers/com.lan.translate.flutterTranslateLite/Data/'
             'Library/Application Support/translate_lite/config.json';
     final file = File(path);
@@ -48,13 +49,15 @@ void main() {
 
     final registry = ProviderRegistry()
       ..register(GoogleTranslateProvider(fetch: fetch))
-      ..register(AiTranslateProvider(fetch: fetch)..init(ProviderConfig(aiConfig)));
+      ..register(
+        AiTranslateProvider(fetch: fetch)..init(ProviderConfig(aiConfig)),
+      );
     final service = TranslateService(registry: registry, fetch: fetch);
 
-    final result = await service.translateWithFallback(
-      <String>['google', 'ai'],
-      const TranslateRequest(text: '今天天气不错，我们出去走走吧', to: 'en'),
-    );
+    final result = await service.translateWithFallback(<String>[
+      'google',
+      'ai',
+    ], const TranslateRequest(text: '今天天气不错，我们出去走走吧', to: 'en'));
 
     // ignore: avoid_print
     print('实际出结果的是: ${result.providerId}');
@@ -73,13 +76,13 @@ void main() {
       ),
       proxy: ProxyConfig.detect(),
     );
-    final registry = ProviderRegistry()..register(GoogleTranslateProvider(fetch: fetch));
+    final registry = ProviderRegistry()
+      ..register(GoogleTranslateProvider(fetch: fetch));
     final service = TranslateService(registry: registry, fetch: fetch);
 
-    final result = await service.translateWithFallback(
-      <String>['google'],
-      const TranslateRequest(text: 'good morning', to: 'zh-CN'),
-    );
+    final result = await service.translateWithFallback(<String>[
+      'google',
+    ], const TranslateRequest(text: 'good morning', to: 'zh-CN'));
     // ignore: avoid_print
     print('主引擎结果: ${result.providerId} -> ${result.text}');
     expect(result.providerId, 'google');

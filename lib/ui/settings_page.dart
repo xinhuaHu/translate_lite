@@ -29,6 +29,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final Set<String> _revealed = <String>{};
   bool _autoSwitch = true;
   bool _saving = false;
+
   /// 正在录制哪个快捷键：null 表示没在录。
   String? _recording;
   final ScrollController _scroll = ScrollController();
@@ -45,7 +46,8 @@ class _SettingsPageState extends State<SettingsPage> {
     _autoSwitch = config.autoSwitchLanguage;
     for (final provider in widget.host.registry.all) {
       if (provider.configFields.isEmpty) continue;
-      final saved = config.providerConfigs[provider.id] ?? const <String, String>{};
+      final saved =
+          config.providerConfigs[provider.id] ?? const <String, String>{};
       _fields[provider.id] = <String, TextEditingController>{
         for (final field in provider.configFields)
           field.key: TextEditingController(text: saved[field.key] ?? ''),
@@ -98,7 +100,8 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _saving = true);
     for (final entry in _fields.entries) {
       await widget.host.saveProviderConfig(entry.key, <String, String>{
-        for (final item in entry.value.entries) item.key: item.value.text.trim(),
+        for (final item in entry.value.entries)
+          item.key: item.value.text.trim(),
       });
     }
     await widget.host.saveSettings(
@@ -160,230 +163,245 @@ class _SettingsPageState extends State<SettingsPage> {
         .toList(growable: false);
 
     return Scaffold(
-          body: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-            child: Column(
-              children: <Widget>[
-                PageHeader(
-                  leading: IconAction(
-                    icon: Icons.arrow_back,
-                    tooltip: '返回',
-                    onTap: _closeOrBack,
-                  ),
-                  title: '设置',
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: _saving ? null : _save,
-                      style: smallTextButton(),
-                      child: const Text('保存'),
-                    ),
-                    IconAction(
-                      icon: Icons.close,
-                      tooltip: '隐藏到托盘（Esc）',
-                      onTap: () => windowManager.hide(),
-                    ),
-                  ],
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+        child: Column(
+          children: <Widget>[
+            PageHeader(
+              leading: IconAction(
+                icon: Icons.arrow_back,
+                tooltip: '返回',
+                onTap: _closeOrBack,
+              ),
+              title: '设置',
+              actions: <Widget>[
+                TextButton(
+                  onPressed: _saving ? null : _save,
+                  style: smallTextButton(),
+                  child: const Text('保存'),
                 ),
-                const SizedBox(height: 6),
-                Expanded(
-                  child: ListView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.only(bottom: 14),
+                IconAction(
+                  icon: Icons.close,
+                  tooltip: '隐藏到托盘（Esc）',
+                  onTap: () => windowManager.hide(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.only(bottom: 14),
+                children: <Widget>[
+                  SectionCard(
+                    title: '通用',
                     children: <Widget>[
-                      SectionCard(
-                        title: '通用',
-                        children: <Widget>[
-                          LabeledField(
-                            label: '默认目标语言',
-                            child: Container(
-                              decoration: boxDecoration(scheme),
-                              child: CompactSelect<String>(
-                                value: _targetLanguage,
-                                items: kLanguages.map((l) => l.code).toList(),
-                                labelOf: languageLabel,
-                                onSelected: (value) =>
-                                    setState(() => _targetLanguage = value),
-                              ),
-                            ),
+                      LabeledField(
+                        label: '默认目标语言',
+                        child: Container(
+                          decoration: boxDecoration(scheme),
+                          child: CompactSelect<String>(
+                            value: _targetLanguage,
+                            items: kLanguages.map((l) => l.code).toList(),
+                            labelOf: languageLabel,
+                            onSelected: (value) =>
+                                setState(() => _targetLanguage = value),
                           ),
-                          LabeledField(
-                            label: '网络代理（留空为直连）',
-                            child: TextField(
-                              controller: _proxy,
-                              style: theme.textTheme.bodyMedium,
-                              decoration: filledInput(scheme, hint: 'http://127.0.0.1:7897'),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Row(
-                              children: <Widget>[
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      const Text(
-                                        '自动换向翻译',
-                                        style: TextStyle(fontSize: 13),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '源语言与目标语言相同时换到备用语言',
-                                        style: theme.textTheme.bodySmall?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Transform.scale(
-                                  scale: 0.7,
-                                  child: Switch(
-                                    value: _autoSwitch,
-                                    onChanged: (value) => setState(() => _autoSwitch = value),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          LabeledField(
-                            label: '备用语言（命中目标语言时使用）',
-                            child: Container(
-                              decoration: boxDecoration(scheme),
-                              child: CompactSelect<String>(
-                                value: _alternateLanguage,
-                                items: kLanguages.map((l) => l.code).toList(),
-                                labelOf: languageLabel,
-                                onSelected: (value) =>
-                                    setState(() => _alternateLanguage = value),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                      SectionCard(
-                        title: '快捷键',
-                        children: <Widget>[
-                          if (_recording != null) ...<Widget>[
-                            Text(
-                              _recording == 'ocr' ? '按下截图翻译的组合键' : '按下划词翻译的组合键',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            const SizedBox(height: 6),
-                            HotKeyRecorder(
-                              initalHotKey: widget.host.currentHotKey(ocr: _recording == 'ocr'),
-                              onHotKeyRecorded: _onHotKeyRecorded,
-                            ),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                onPressed: _cancelRecording,
-                                style: smallTextButton(),
-                                child: const Text('取消'),
-                              ),
-                            ),
-                          ] else ...<Widget>[
-                            _hotkeyRow(
-                              label: '划词翻译',
-                              listenable: widget.host.hotkeyLabel,
-                              onEdit: () => _startRecording('selection'),
-                            ),
-                            _hotkeyRow(
-                              label: '截图翻译',
-                              listenable: widget.host.ocrHotkeyLabel,
-                              onEdit: () => _startRecording('ocr'),
-                              bottomGap: 0,
-                            ),
-                          ],
-                        ],
+                      LabeledField(
+                        label: '网络代理（留空为直连）',
+                        child: TextField(
+                          controller: _proxy,
+                          style: theme.textTheme.bodyMedium,
+                          decoration: filledInput(
+                            scheme,
+                            hint: 'http://127.0.0.1:7897',
+                          ),
+                        ),
                       ),
-                      for (final provider in providers)
-                        SectionCard(
-                          title: '${provider.displayName}（${provider.id}）'
-                              '${widget.host.providerNeedsConfig(provider.id) ? ' · 未配置' : ''}',
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
                           children: <Widget>[
-                            if (provider.id == 'ai')
-                              LabeledField(
-                                label: '服务商预设',
-                                child: Container(
-                                  decoration: boxDecoration(scheme),
-                                  child: CompactSelect<String>(
-                                    value: _aiPresetId,
-                                    items: kAiPresets.map((p) => p.id).toList(),
-                                    labelOf: (id) => presetById(id)?.label ?? id,
-                                    onSelected: _applyAiPreset,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  const Text(
+                                    '自动换向翻译',
+                                    style: TextStyle(fontSize: 13),
                                   ),
-                                ),
-                              ),
-                            for (final field in provider.configFields)
-                              LabeledField(
-                                label: field.label,
-                                child: TextField(
-                                  controller: _fields[provider.id]?[field.key],
-                                  style: theme.textTheme.bodyMedium,
-                                  obscureText: field.secret &&
-                                      !_revealed.contains('${provider.id}.${field.key}'),
-                                  decoration: filledInput(
-                                    scheme,
-                                    hint: field.hint,
-                                    suffixIcon: field.secret
-                                        ? IconButton(
-                                            iconSize: 18,
-                                            icon: Icon(
-                                              _revealed.contains('${provider.id}.${field.key}')
-                                                  ? Icons.visibility_off_outlined
-                                                  : Icons.visibility_outlined,
-                                            ),
-                                            onPressed: () => setState(() {
-                                              final id = '${provider.id}.${field.key}';
-                                              if (!_revealed.remove(id)) _revealed.add(id);
-                                            }),
-                                          )
-                                        : null,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '源语言与目标语言相同时换到备用语言',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
+                            ),
+                            Transform.scale(
+                              scale: 0.7,
+                              child: Switch(
+                                value: _autoSwitch,
+                                onChanged: (value) =>
+                                    setState(() => _autoSwitch = value),
+                              ),
+                            ),
                           ],
                         ),
-                      SectionCard(
-                        title: '配置文件',
-                        children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Text(
-                                  widget.host.config.file.path,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
+                      ),
+                      LabeledField(
+                        label: '备用语言（命中目标语言时使用）',
+                        child: Container(
+                          decoration: boxDecoration(scheme),
+                          child: CompactSelect<String>(
+                            value: _alternateLanguage,
+                            items: kLanguages.map((l) => l.code).toList(),
+                            labelOf: languageLabel,
+                            onSelected: (value) =>
+                                setState(() => _alternateLanguage = value),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SectionCard(
+                    title: '快捷键',
+                    children: <Widget>[
+                      if (_recording != null) ...<Widget>[
+                        Text(
+                          _recording == 'ocr' ? '按下截图翻译的组合键' : '按下划词翻译的组合键',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 6),
+                        HotKeyRecorder(
+                          initalHotKey: widget.host.currentHotKey(
+                            ocr: _recording == 'ocr',
+                          ),
+                          onHotKeyRecorded: _onHotKeyRecorded,
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: _cancelRecording,
+                            style: smallTextButton(),
+                            child: const Text('取消'),
+                          ),
+                        ),
+                      ] else ...<Widget>[
+                        _hotkeyRow(
+                          label: '划词翻译',
+                          listenable: widget.host.hotkeyLabel,
+                          onEdit: () => _startRecording('selection'),
+                        ),
+                        _hotkeyRow(
+                          label: '截图翻译',
+                          listenable: widget.host.ocrHotkeyLabel,
+                          onEdit: () => _startRecording('ocr'),
+                          bottomGap: 0,
+                        ),
+                      ],
+                    ],
+                  ),
+                  for (final provider in providers)
+                    SectionCard(
+                      title:
+                          '${provider.displayName}（${provider.id}）'
+                          '${widget.host.providerNeedsConfig(provider.id) ? ' · 未配置' : ''}',
+                      children: <Widget>[
+                        if (provider.id == 'ai')
+                          LabeledField(
+                            label: '服务商预设',
+                            child: Container(
+                              decoration: boxDecoration(scheme),
+                              child: CompactSelect<String>(
+                                value: _aiPresetId,
+                                items: kAiPresets.map((p) => p.id).toList(),
+                                labelOf: (id) => presetById(id)?.label ?? id,
+                                onSelected: _applyAiPreset,
+                              ),
+                            ),
+                          ),
+                        for (final field in provider.configFields)
+                          LabeledField(
+                            label: field.label,
+                            child: TextField(
+                              controller: _fields[provider.id]?[field.key],
+                              style: theme.textTheme.bodyMedium,
+                              obscureText:
+                                  field.secret &&
+                                  !_revealed.contains(
+                                    '${provider.id}.${field.key}',
                                   ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                              decoration: filledInput(
+                                scheme,
+                                hint: field.hint,
+                                suffixIcon: field.secret
+                                    ? IconButton(
+                                        iconSize: 18,
+                                        icon: Icon(
+                                          _revealed.contains(
+                                                '${provider.id}.${field.key}',
+                                              )
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.visibility_outlined,
+                                        ),
+                                        onPressed: () => setState(() {
+                                          final id =
+                                              '${provider.id}.${field.key}';
+                                          if (!_revealed.remove(id)) {
+                                            _revealed.add(id);
+                                          }
+                                        }),
+                                      )
+                                    : null,
                               ),
-                              const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: () => widget.host.revealConfigFile(),
-                                icon: const Icon(Icons.folder_open, size: 15),
-                                label: const Text('打开配置'),
-                                style: smallOutlinedButton(),
+                            ),
+                          ),
+                      ],
+                    ),
+                  SectionCard(
+                    title: '配置文件',
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              widget.host.config.file.path,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
                               ),
-                              const SizedBox(width: 6),
-                              OutlinedButton.icon(
-                                onPressed: () => widget.host.revealLogFile(),
-                                icon: const Icon(Icons.receipt_long, size: 15),
-                                label: const Text('打开日志'),
-                                style: smallOutlinedButton(),
-                              ),
-                            ],
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => widget.host.revealConfigFile(),
+                            icon: const Icon(Icons.folder_open, size: 15),
+                            label: const Text('打开配置'),
+                            style: smallOutlinedButton(),
+                          ),
+                          const SizedBox(width: 6),
+                          OutlinedButton.icon(
+                            onPressed: () => widget.host.revealLogFile(),
+                            icon: const Icon(Icons.receipt_long, size: 15),
+                            label: const Text('打开日志'),
+                            style: smallOutlinedButton(),
                           ),
                         ],
                       ),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
+        ),
+      ),
     );
   }
 }

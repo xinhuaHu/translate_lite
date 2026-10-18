@@ -34,7 +34,11 @@ class ScreenshotOcr {
     final dir = Directory.systemTemp.createTempSync('ftl_ocr_');
     final path = '${dir.path}/shot.png';
     try {
-      final run = await Process.run('screencapture', <String>['-i', '-x', path]);
+      final run = await Process.run('screencapture', <String>[
+        '-i',
+        '-x',
+        path,
+      ]);
       if (run.exitCode != 0 || !File(path).existsSync()) {
         debugPrint('[ocr] 截图取消或失败 exit=${run.exitCode}');
         return '';

@@ -16,7 +16,10 @@ void main() {
 
   test('超过 TTL 失效', () {
     var now = DateTime(2026, 1, 1);
-    final cache = TranslateCache(ttl: const Duration(minutes: 5), clock: () => now);
+    final cache = TranslateCache(
+      ttl: const Duration(minutes: 5),
+      clock: () => now,
+    );
     cache.put('k', result);
     now = now.add(const Duration(minutes: 6));
     expect(cache.get('k'), isNull);

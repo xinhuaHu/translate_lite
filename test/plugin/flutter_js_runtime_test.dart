@@ -9,25 +9,29 @@ import 'package:translate_lite/translate/host_fetch.dart';
 import 'package:translate_lite/translate/models.dart';
 
 PluginManifest manifestWith(List<String> network) => PluginManifest.parse(
-      jsonEncode(<String, Object>{
-        'id': 'net',
-        'entry': 'index.js',
-        'permissions': <String, Object>{'network': network, 'timeoutMs': 4000},
-      }),
-      directoryName: 'net',
-    );
+  jsonEncode(<String, Object>{
+    'id': 'net',
+    'entry': 'index.js',
+    'permissions': <String, Object>{'network': network, 'timeoutMs': 4000},
+  }),
+  directoryName: 'net',
+);
 
 HostFetch stubFetch(String body) => HostFetch(
-      transport: (request) async => HttpTransportResponse(statusCode: 200, body: body),
-    );
+  transport: (request) async =>
+      HttpTransportResponse(statusCode: 200, body: body),
+);
 
-JsTranslateProvider providerWith(String source, {List<String> network = const <String>[], HostFetch? fetch}) =>
-    JsTranslateProvider(
-      manifest: manifestWith(network),
-      source: source,
-      runtime: FlutterJsRuntime(),
-      fetch: fetch ?? stubFetch('{}'),
-    );
+JsTranslateProvider providerWith(
+  String source, {
+  List<String> network = const <String>[],
+  HostFetch? fetch,
+}) => JsTranslateProvider(
+  manifest: manifestWith(network),
+  source: source,
+  runtime: FlutterJsRuntime(),
+  fetch: fetch ?? stubFetch('{}'),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +47,10 @@ void main() {
   });
 
   test('真实加载 plugins/example-echo 并翻译', () async {
-    final loader = PluginLoader(runtime: FlutterJsRuntime(), fetch: HostFetch());
+    final loader = PluginLoader(
+      runtime: FlutterJsRuntime(),
+      fetch: HostFetch(),
+    );
     final manifests = await loader.scan('assets/plugins');
     expect(manifests.map((m) => m.id), contains('example-echo'));
 
@@ -51,7 +58,9 @@ void main() {
       'assets/plugins',
       manifests.firstWhere((m) => m.id == 'example-echo'),
     );
-    final result = await provider.translate(const TranslateRequest(text: 'hi', to: 'zh-CN'));
+    final result = await provider.translate(
+      const TranslateRequest(text: 'hi', to: 'zh-CN'),
+    );
     expect(result.text, 'echo: hi');
     expect(provider.logs, isNotEmpty);
     await provider.dispose();
@@ -87,11 +96,15 @@ void main() {
   });
 
   test('插件抛错时给出 js_error', () async {
-    final provider = providerWith('function translate() { throw new Error("boom"); }');
+    final provider = providerWith(
+      'function translate() { throw new Error("boom"); }',
+    );
     await provider.init(const ProviderConfig());
     expect(
       () => provider.translate(const TranslateRequest(text: 'x')),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'js_error')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'js_error'),
+      ),
     );
     await provider.dispose();
   });
@@ -107,7 +120,12 @@ void main() {
       '}',
     );
     final result = await sandbox.call('probe', <Object?>[]);
-    expect(result, <Object?>['undefined', 'undefined', 'undefined', 'function']);
+    expect(result, <Object?>[
+      'undefined',
+      'undefined',
+      'undefined',
+      'function',
+    ]);
     await sandbox.close();
   });
 }

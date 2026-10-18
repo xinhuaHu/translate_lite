@@ -28,7 +28,8 @@ class TranslateApp extends StatelessWidget {
       // Esc 放在根部：任何页面、任何焦点状态下都能收起窗口
       builder: (context, child) => CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.escape): () => windowManager.hide(),
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              windowManager.hide(),
         },
         child: child!,
       ),

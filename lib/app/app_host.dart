@@ -30,8 +30,8 @@ import 'selection_capture.dart';
 /// provider 与 JS 插件只能通过 TranslateService / PluginContext 接触外界。
 class AppHost with TrayListener, WindowListener {
   AppHost({HostConfig? config, String? pluginsDir})
-      : config = config ?? HostConfig.load(),
-        pluginsDir = pluginsDir ?? _defaultPluginsDir();
+    : config = config ?? HostConfig.load(),
+      pluginsDir = pluginsDir ?? _defaultPluginsDir();
 
   final HostConfig config;
   final String pluginsDir;
@@ -61,14 +61,16 @@ class AppHost with TrayListener, WindowListener {
 
   /// 默认放行：内置引擎 + 所有预设 AI 端点。
   static Set<String> defaultAllowedHosts() => <String>{
-        GoogleTranslateProvider.host,
-        BingTranslateProvider.host,
-        for (final preset in kAiPresets)
-          if (Uri.tryParse(preset.baseUrl)?.host case final String host) host,
-      };
+    GoogleTranslateProvider.host,
+    BingTranslateProvider.host,
+    for (final preset in kAiPresets)
+      if (Uri.tryParse(preset.baseUrl)?.host case final String host) host,
+  };
 
-  late final TranslateService service =
-      TranslateService(registry: registry, fetch: fetch);
+  late final TranslateService service = TranslateService(
+    registry: registry,
+    fetch: fetch,
+  );
 
   /// 宿主日志，落盘到应用支持目录。
   final HostLog log = HostLog();
@@ -79,7 +81,7 @@ class AppHost with TrayListener, WindowListener {
   /// 截图 OCR，可在测试里替换。
   ScreenshotOcr screenshot = const ScreenshotOcr();
 
-  String selectedProviderId = autoProviderId;
+  String selectedProviderId = 'google';
 
   static String _defaultPluginsDir() {
     final home = Platform.environment['HOME'] ?? '.';
@@ -87,7 +89,9 @@ class AppHost with TrayListener, WindowListener {
   }
 
   Future<void> start() async {
-    selectedProviderId = config.providerId;
+    selectedProviderId = config.providerId == 'auto'
+        ? 'google'
+        : config.providerId;
     registry.register(GoogleTranslateProvider(fetch: fetch));
     registry.register(BingTranslateProvider(fetch: fetch));
     registry.register(AiTranslateProvider(fetch: fetch));
@@ -108,26 +112,33 @@ class AppHost with TrayListener, WindowListener {
     );
     try {
       // 打包后用户目录里没有插件，先把内置示例铺过去，插件机制才不是空转
-      final seeded = await PluginSeeder(loadAsset: rootBundle.load).seed(pluginsDir);
+      final seeded = await PluginSeeder(loadAsset: rootBundle.load)
+          .seed(pluginsDir);
       if (seeded > 0) {
         debugPrint('[plugin] 铺入内置插件 $seeded 个文件');
         log.write('[plugin] 铺入内置插件 $seeded 个文件');
       }
       final manifests = await loader.scan(pluginsDir);
-      debugPrint('[plugin] 发现 ${manifests.length} 个插件: ${manifests.map((m) => m.id).toList()}');
-      log.write('[plugin] 发现 ${manifests.length} 个插件: ${manifests.map((m) => m.id).toList()}');
+      debugPrint(
+        '[plugin] 发现 ${manifests.length} 个插件: ${manifests.map((m) => m.id).toList()}',
+      );
+      log.write(
+        '[plugin] 发现 ${manifests.length} 个插件: ${manifests.map((m) => m.id).toList()}',
+      );
       for (final manifest in manifests) {
         registry.register(
           await loader.load(
             pluginsDir,
             manifest,
-            config: config.providerConfigs[manifest.id] ?? const <String, String>{},
+            config:
+                config.providerConfigs[manifest.id] ?? const <String, String>{},
           ),
         );
         loadedPluginIds.add(manifest.id);
       }
       log.write('[host] 就绪，provider=${registry.ids.toList()}');
-      status.value = '内置 3 个 provider，插件 ${loadedPluginIds.length} 个'
+      status.value =
+          '内置 3 个 provider，插件 ${loadedPluginIds.length} 个'
           '${fetch.proxy == null ? ' · 直连' : ' · 代理 ${fetch.proxy!.url}'}';
     } on Object catch (e) {
       status.value = '插件加载失败：$e';
@@ -139,7 +150,8 @@ class AppHost with TrayListener, WindowListener {
   String get sourceLanguage => config.sourceLanguage;
 
   /// 目标语言下拉的当前值：开了自动换向就显示「自动选择」。
-  String get targetMode => config.autoSwitchLanguage ? 'auto' : config.targetLanguage;
+  String get targetMode =>
+      config.autoSwitchLanguage ? 'auto' : config.targetLanguage;
 
   Future<void> setLanguages({String? source, String? targetMode}) async {
     if (source != null && source.isNotEmpty) config.sourceLanguage = source;
@@ -153,7 +165,8 @@ class AppHost with TrayListener, WindowListener {
   Future<void> swapLanguages() async {
     config.swapLanguages();
     config.save();
-    status.value = '已交换方向：${languageLabel(config.sourceLanguage)} → '
+    status.value =
+        '已交换方向：${languageLabel(config.sourceLanguage)} → '
         '${config.autoSwitchLanguage ? '自动选择' : languageLabel(config.targetLanguage)}';
   }
 
@@ -198,8 +211,11 @@ class AppHost with TrayListener, WindowListener {
       for (final provider in registry.all)
         for (final field in provider.configFields)
           if (field.key == 'baseUrl')
-            if (Uri.tryParse(config.providerConfigs[provider.id]?['baseUrl'] ?? '')?.host
-                case final String host) host,
+            if (Uri.tryParse(
+                  config.providerConfigs[provider.id]?['baseUrl'] ?? '',
+                )?.host
+                case final String host)
+              host,
     };
     fetch.policy = FetchPolicy(
       allowedHosts: hosts,
@@ -208,37 +224,47 @@ class AppHost with TrayListener, WindowListener {
     );
   }
 
-  /// 「自动」= 先用 Google，连不上再走 AI。
-  static const String autoProviderId = 'auto';
-  static const String autoProviderLabel = '自动（Google → AI）';
+  /// AI 是否启用。关着就只用选中的引擎（默认 Google），不会偷偷走 AI。
+  bool get aiEnabled => config.aiEnabled;
 
+  /// 真正的执行顺序：开了 AI 就 AI 优先、失败回退到选中引擎；关了就只用选中引擎。
   List<String> get providerChain {
-    if (selectedProviderId != autoProviderId) return <String>[selectedProviderId];
-    return <String>['google', 'ai'];
+    if (!aiEnabled) return <String>[selectedProviderId];
+    return <String>['ai', selectedProviderId];
   }
 
-  /// 界面上的引擎列表：第一项是「自动」，其余是真实 provider。
+  /// 切 AI 开关并落盘。
+  Future<void> setAiEnabled(bool enabled) async {
+    config.aiEnabled = enabled;
+    config.save();
+    if (enabled && providerNeedsConfig('ai')) {
+      status.value = 'AI 已启用，但还没填 API Key';
+    } else {
+      status.value = enabled ? '已切换到 AI 优先' : '已切回 $selectedProviderId';
+    }
+  }
+
+  /// 界面上的引擎列表（AI 由开关控制，不在这里重复出现）。
   List<({String id, String label, bool needsConfig})> get providerOptions =>
       <({String id, String label, bool needsConfig})>[
-        (id: autoProviderId, label: autoProviderLabel, needsConfig: false),
         for (final provider in registry.all)
-          (
-            id: provider.id,
-            label: provider.displayName,
-            needsConfig: providerNeedsConfig(provider.id),
-          ),
+          if (provider.id != 'ai')
+            (
+              id: provider.id,
+              label: provider.displayName,
+              needsConfig: providerNeedsConfig(provider.id),
+            ),
       ];
 
-  bool needsConfigFor(String providerId) {
-    if (providerId == autoProviderId) return false;
-    return providerNeedsConfig(providerId);
-  }
+  bool needsConfigFor(String providerId) => providerNeedsConfig(providerId);
 
   /// 把已保存的配置注入所有 provider。
   Future<void> applyProviderConfigs() async {
     for (final provider in registry.all) {
       await provider.init(
-        ProviderConfig(config.providerConfigs[provider.id] ?? const <String, String>{}),
+        ProviderConfig(
+          config.providerConfigs[provider.id] ?? const <String, String>{},
+        ),
       );
     }
     refreshFetchPolicy();
@@ -252,9 +278,13 @@ class AppHost with TrayListener, WindowListener {
     return apiKey == null || apiKey.isEmpty;
   }
 
-  bool providerConfigured(String providerId) => !providerNeedsConfig(providerId);
+  bool providerConfigured(String providerId) =>
+      !providerNeedsConfig(providerId);
 
-  Future<void> saveProviderConfig(String providerId, Map<String, String> values) async {
+  Future<void> saveProviderConfig(
+    String providerId,
+    Map<String, String> values,
+  ) async {
     config.providerConfigs[providerId] = Map<String, String>.from(values);
     config.save();
     await registry.byId(providerId)?.init(ProviderConfig(values));
@@ -281,12 +311,15 @@ class AppHost with TrayListener, WindowListener {
       config.providerId = providerId;
       selectedProviderId = providerId;
     }
-    if (autoSwitchLanguage != null) config.autoSwitchLanguage = autoSwitchLanguage;
+    if (autoSwitchLanguage != null) {
+      config.autoSwitchLanguage = autoSwitchLanguage;
+    }
     if (alternateLanguage != null && alternateLanguage.isNotEmpty) {
       config.alternateLanguage = alternateLanguage;
     }
     config.save();
-    status.value = '设置已保存${config.proxy == null ? " · 直连" : " · 代理 ${config.proxy!.url}"}';
+    status.value =
+        '设置已保存${config.proxy == null ? " · 直连" : " · 代理 ${config.proxy!.url}"}';
   }
 
   Future<void> setupTray() async {
@@ -313,26 +346,36 @@ class AppHost with TrayListener, WindowListener {
             label: '截图翻译（${ocrHotkeyLabel.value}）',
             onClick: (_) => unawaited(translateScreenshot()),
           ),
-          MenuItem(key: 'show', label: '显示窗口', onClick: (_) => unawaited(showWindow())),
+          MenuItem(
+            key: 'show',
+            label: '显示窗口',
+            onClick: (_) => unawaited(showWindow()),
+          ),
           MenuItem(
             key: 'settings',
             label: '设置…',
             onClick: (_) => unawaited(showSettings()),
           ),
           MenuItem.separator(),
-          MenuItem(key: 'quit', label: '退出 Translate Lite', onClick: (_) => unawaited(quit())),
+          MenuItem(
+            key: 'quit',
+            label: '退出 Translate Lite',
+            onClick: (_) => unawaited(quit()),
+          ),
         ],
       ),
     );
   }
 
   /// 当前生效的快捷键文本，UI 与托盘菜单都读它。用 notifier 是为了改完能立刻刷新界面。
-  final ValueNotifier<String> hotkeyLabel =
-      ValueNotifier<String>(HotkeySpec.defaultLabel);
+  final ValueNotifier<String> hotkeyLabel = ValueNotifier<String>(
+    HotkeySpec.defaultLabel,
+  );
 
   /// 截图翻译的快捷键，界面与托盘菜单都读它。
-  final ValueNotifier<String> ocrHotkeyLabel =
-      ValueNotifier<String>(HotkeySpec.defaultOcrLabel);
+  final ValueNotifier<String> ocrHotkeyLabel = ValueNotifier<String>(
+    HotkeySpec.defaultOcrLabel,
+  );
 
   String get activeHotkeyLabel => hotkeyLabel.value;
 
@@ -401,10 +444,9 @@ class AppHost with TrayListener, WindowListener {
   }
 
   /// 当前生效的 HotKey，录制的初始值用它。
-  HotKey? currentHotKey({bool ocr = false}) =>
-      HotkeySpec.parse(ocr ? ocrHotkeyLabel.value : activeHotkeyLabel)?.toHotKey(
-            identifier: ocr ? 'translate-screenshot' : 'translate-selection',
-          );
+  HotKey? currentHotKey({bool ocr = false}) => HotkeySpec.parse(
+    ocr ? ocrHotkeyLabel.value : activeHotkeyLabel,
+  )?.toHotKey(identifier: ocr ? 'translate-screenshot' : 'translate-selection');
 
   /// 录制快捷键期间先注销，避免按到旧组合键又把翻译触发一遍。
   Future<void> suspendHotkeys() => hotKeyManager.unregisterAll();
@@ -426,7 +468,8 @@ class AppHost with TrayListener, WindowListener {
     try {
       await hotKeyManager.register(
         hotKey,
-        keyDownHandler: (_) => unawaited(ocr ? translateScreenshot() : translateClipboard()),
+        keyDownHandler: (_) =>
+            unawaited(ocr ? translateScreenshot() : translateClipboard()),
       );
     } on Object catch (e) {
       status.value = '快捷键注册失败（可能被别的应用占用）：$e';
@@ -504,8 +547,12 @@ class AppHost with TrayListener, WindowListener {
       alternate: config.alternateLanguage,
       autoSwitch: config.autoSwitchLanguage,
     );
-    final decision = router.resolve(text, sourceLanguage: config.sourceLanguage);
-    status.value = '翻译中…（$id · '
+    final decision = router.resolve(
+      text,
+      sourceLanguage: config.sourceLanguage,
+    );
+    status.value =
+        '翻译中…（$id · '
         '${languageLabel(decision.guess.code)}→${languageLabel(decision.to)}）';
     try {
       final request = TranslateRequest(
@@ -522,12 +569,15 @@ class AppHost with TrayListener, WindowListener {
         skip: needsConfigFor,
       );
       output.value = result.text;
-      log.write('[translate] provider=${result.providerId} '
-          '${languageLabel(decision.from)}->${languageLabel(decision.to)} '
-          'chars=${text.length} cached=${result.fromCache} '
-          'chunks=${result.chunkCount}');
+      log.write(
+        '[translate] provider=${result.providerId} '
+        '${languageLabel(decision.from)}->${languageLabel(decision.to)} '
+        'chars=${text.length} cached=${result.fromCache} '
+        'chunks=${result.chunkCount}',
+      );
       debugPrint('[translate] provider=${result.providerId}');
-      status.value = '${result.providerId} · '
+      status.value =
+          '${result.providerId} · '
           '${languageLabel(decision.from)}→${languageLabel(decision.to)}'
           '${decision.switched ? "（自动换向）" : ""}'
           '${result.fromCache ? " · 缓存" : ""}'

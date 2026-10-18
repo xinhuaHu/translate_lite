@@ -20,7 +20,7 @@ class PluginContext {
     required this._fetch,
     Map<String, String> config = const <String, String>{},
     this._logger,
-  })  : _config = Map<String, String>.unmodifiable(config);
+  }) : _config = Map<String, String>.unmodifiable(config);
 
   final PluginManifest manifest;
   final HostFetch _fetch;
@@ -35,11 +35,11 @@ class PluginContext {
 
   /// 暴露给沙箱的全局对象。
   Map<String, Object?> get globals => <String, Object?>{
-        'fetchText': fetchTextCall,
-        'config': _config,
-        'log': log,
-        'pluginId': manifest.id,
-      };
+    'fetchText': fetchTextCall,
+    'config': _config,
+    'log': log,
+    'pluginId': manifest.id,
+  };
 
   /// 位置参数版本，供 JS 沙箱桥接调用：fetchText(url, { method, headers, body })。
   Future<String> fetchTextCall(String url, Map<String, Object?> options) {
@@ -63,13 +63,22 @@ class PluginContext {
   }) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
-      throw TranslateException('插件 ${manifest.id} 传入了非法 URL: $url', code: 'bad_url');
+      throw TranslateException(
+        '插件 ${manifest.id} 传入了非法 URL: $url',
+        code: 'bad_url',
+      );
     }
     if (!uri.isScheme('https') && !uri.isScheme('http')) {
-      throw TranslateException('插件只允许 http(s): ${uri.scheme}', code: 'bad_scheme');
+      throw TranslateException(
+        '插件只允许 http(s): ${uri.scheme}',
+        code: 'bad_scheme',
+      );
     }
     if (!manifest.permission.networkHosts.contains(uri.host)) {
-      throw TranslateException('插件 ${manifest.id} 未获授权访问 ${uri.host}', code: 'host_not_allowed');
+      throw TranslateException(
+        '插件 ${manifest.id} 未获授权访问 ${uri.host}',
+        code: 'host_not_allowed',
+      );
     }
 
     final timeout = manifest.permission.timeout < _fetch.policy.timeout
@@ -80,7 +89,10 @@ class PluginContext {
         .send(url: uri, method: method, headers: headers, body: body)
         .timeout(
           timeout,
-          onTimeout: () => throw TranslateException('插件请求超时 ${timeout.inMilliseconds}ms', code: 'timeout'),
+          onTimeout: () => throw TranslateException(
+            '插件请求超时 ${timeout.inMilliseconds}ms',
+            code: 'timeout',
+          ),
         );
 
     if (response.body.length > manifest.permission.maxResponseChars) {

@@ -43,21 +43,33 @@ void main() {
   test('id 与目录名不一致直接拒绝', () {
     expect(
       () => PluginManifest.parse(manifest(id: 'other'), directoryName: 'demo'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest'),
+      ),
     );
   });
 
   test('entry 不允许带路径', () {
     expect(
-      () => PluginManifest.parse(manifest(entry: '../evil.js'), directoryName: 'demo'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest')),
+      () => PluginManifest.parse(
+        manifest(entry: '../evil.js'),
+        directoryName: 'demo',
+      ),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest'),
+      ),
     );
   });
 
   test('network 白名单不允许带 scheme 或路径', () {
     expect(
-      () => PluginManifest.parse(manifest(network: <String>['https://a.com/x']), directoryName: 'demo'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest')),
+      () => PluginManifest.parse(
+        manifest(network: <String>['https://a.com/x']),
+        directoryName: 'demo',
+      ),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'bad_manifest'),
+      ),
     );
   });
 }

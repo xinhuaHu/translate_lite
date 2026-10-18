@@ -33,8 +33,14 @@ void main() {
     final registry = ProviderRegistry()..register(provider);
     final service = TranslateService(registry: registry);
 
-    final first = await service.translate('echo', const TranslateRequest(text: 'hi'));
-    final second = await service.translate('echo', const TranslateRequest(text: 'hi'));
+    final first = await service.translate(
+      'echo',
+      const TranslateRequest(text: 'hi'),
+    );
+    final second = await service.translate(
+      'echo',
+      const TranslateRequest(text: 'hi'),
+    );
 
     expect(first.text, '[hi]');
     expect(first.fromCache, isFalse);
@@ -63,21 +69,34 @@ void main() {
     final service = TranslateService(registry: ProviderRegistry());
     expect(
       () => service.translate('nope', const TranslateRequest(text: 'hi')),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'unknown_provider')),
+      throwsA(
+        isA<TranslateException>().having(
+          (e) => e.code,
+          'code',
+          'unknown_provider',
+        ),
+      ),
     );
   });
 
   test('空文本直接返回，不调用 provider', () async {
     final provider = _EchoProvider();
-    final service = TranslateService(registry: ProviderRegistry()..register(provider));
-    final result = await service.translate('echo', const TranslateRequest(text: '   '));
+    final service = TranslateService(
+      registry: ProviderRegistry()..register(provider),
+    );
+    final result = await service.translate(
+      'echo',
+      const TranslateRequest(text: '   '),
+    );
     expect(result.text, isEmpty);
     expect(provider.calls, 0);
   });
 
   test('OCR 行内硬换行并成一行，空行保留为段落', () async {
     final provider = _EchoProvider();
-    final service = TranslateService(registry: ProviderRegistry()..register(provider));
+    final service = TranslateService(
+      registry: ProviderRegistry()..register(provider),
+    );
     final wrapped = await service.translateOcr('echo', 'Hello   \u200b\nWorld');
     expect(wrapped.text, '[Hello World]');
     final paragraph = await service.translateOcr('echo', 'Hello\n\n\nWorld');

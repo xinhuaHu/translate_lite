@@ -9,12 +9,13 @@ class HostConfig {
   HostConfig({
     required this.file,
     this.proxyUrl,
-    this.providerId = 'auto',
+    this.providerId = 'google',
     this.sourceLanguage = 'auto',
     this.targetLanguage = 'zh-CN',
     this.hotkey = 'meta+shift+T',
     this.ocrHotkey = 'meta+shift+O',
     this.autoSwitchLanguage = true,
+    this.aiEnabled = false,
     this.alternateLanguage = 'en',
     Map<String, Map<String, String>>? providerConfigs,
   }) : providerConfigs = providerConfigs ?? <String, Map<String, String>>{};
@@ -28,6 +29,9 @@ class HostConfig {
 
   /// 截图 OCR 翻译的快捷键。
   String ocrHotkey;
+
+  /// AI 优先开关：关着就只用 Google，打开才用 AI。
+  bool aiEnabled;
 
   /// 源语言与目标语言一致时自动换向（中文 -> 英语）。
   bool autoSwitchLanguage;
@@ -54,7 +58,8 @@ class HostConfig {
           return HostConfig(
             file: target,
             proxyUrl: decoded['proxy'] as String?,
-            providerId: (decoded['provider'] as String?) ?? 'auto',
+            providerId: (decoded['provider'] as String?) ?? 'google',
+            aiEnabled: (decoded['aiEnabled'] as bool?) ?? false,
             sourceLanguage: (decoded['sourceLanguage'] as String?) ?? 'auto',
             targetLanguage: (decoded['targetLanguage'] as String?) ?? 'zh-CN',
             hotkey: (decoded['hotkey'] as String?) ?? 'meta+shift+T',
@@ -106,6 +111,7 @@ class HostConfig {
       const JsonEncoder.withIndent('  ').convert(<String, Object?>{
         'proxy': proxyUrl,
         'provider': providerId,
+        'aiEnabled': aiEnabled,
         'sourceLanguage': sourceLanguage,
         'targetLanguage': targetLanguage,
         'hotkey': hotkey,

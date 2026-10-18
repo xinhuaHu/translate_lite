@@ -13,7 +13,7 @@ void main() {
 
   test('首次启动读到默认值', () {
     final config = HostConfig.load(File('${dir.path}/config.json'));
-    expect(config.providerId, 'auto');
+    expect(config.providerId, 'google');
     expect(config.targetLanguage, 'zh-CN');
   });
 
@@ -35,12 +35,16 @@ void main() {
   test('配置损坏时回落默认值而不是抛异常', () {
     final file = File('${dir.path}/config.json')..writeAsStringSync('{ broken');
     final config = HostConfig.load(file);
-    expect(config.providerId, 'auto');
+    expect(config.providerId, 'google');
   });
 
   test('自动换向开关与备用语言能存取', () {
     final file = File('${dir.path}/config.json');
-    HostConfig(file: file, autoSwitchLanguage: false, alternateLanguage: 'ja').save();
+    HostConfig(
+      file: file,
+      autoSwitchLanguage: false,
+      alternateLanguage: 'ja',
+    ).save();
 
     final loaded = HostConfig.load(file);
     expect(loaded.autoSwitchLanguage, isFalse);
@@ -55,11 +59,23 @@ void main() {
     expect(loaded.alternateLanguage, 'en');
   });
 
+  test('AI 开关默认关闭，能存取', () {
+    final file = File('${dir.path}/config.json');
+    expect(HostConfig.load(file).aiEnabled, isFalse, reason: 'AI 默认禁用');
+
+    HostConfig(file: file, aiEnabled: true).save();
+    expect(HostConfig.load(file).aiEnabled, isTrue);
+  });
+
   test('源语言能存取，缺省是自动检测', () {
     final file = File('${dir.path}/config.json');
     expect(HostConfig.load(file).sourceLanguage, 'auto');
 
-    HostConfig(file: file, sourceLanguage: 'en', targetLanguage: 'zh-CN').save();
+    HostConfig(
+      file: file,
+      sourceLanguage: 'en',
+      targetLanguage: 'zh-CN',
+    ).save();
     expect(HostConfig.load(file).sourceLanguage, 'en');
   });
 
@@ -103,7 +119,11 @@ void main() {
 
   test('两个快捷键互不干扰', () {
     final file = File('${dir.path}/config.json');
-    HostConfig(file: file, hotkey: 'meta+shift+T', ocrHotkey: 'meta+shift+O').save();
+    HostConfig(
+      file: file,
+      hotkey: 'meta+shift+T',
+      ocrHotkey: 'meta+shift+O',
+    ).save();
     final loaded = HostConfig.load(file);
     expect(loaded.hotkey, 'meta+shift+T');
     expect(loaded.ocrHotkey, 'meta+shift+O');
@@ -112,8 +132,14 @@ void main() {
   test('providerConfig 能存取多组配置', () {
     final file = File('${dir.path}/config.json');
     HostConfig(file: file)
-      ..providerConfigs['ai'] = <String, String>{'apiKey': 'sk-1', 'model': 'gpt-4o-mini'}
-      ..providerConfigs['bing'] = <String, String>{'apiKey': 'b-1', 'region': 'eastasia'}
+      ..providerConfigs['ai'] = <String, String>{
+        'apiKey': 'sk-1',
+        'model': 'gpt-4o-mini',
+      }
+      ..providerConfigs['bing'] = <String, String>{
+        'apiKey': 'b-1',
+        'region': 'eastasia',
+      }
       ..save();
 
     final loaded = HostConfig.load(file);

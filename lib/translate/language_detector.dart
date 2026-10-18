@@ -113,7 +113,12 @@ class LanguageRouter {
 
     final from = sourceLanguage != 'auto' ? sourceLanguage : guess.code;
     if (baseLanguage(guess.code) != baseLanguage(target)) {
-      return RouteDecision(from: from, to: target, guess: guess, switched: false);
+      return RouteDecision(
+        from: from,
+        to: target,
+        guess: guess,
+        switched: false,
+      );
     }
 
     // 源语言正好是目标语言：中↔英 互切，其他情况退到备用语言

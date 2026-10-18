@@ -24,16 +24,17 @@ class TranslateRequest {
   final String? prompt;
 
   TranslateRequest replaceText(String value) => TranslateRequest(
-        text: value,
-        from: from,
-        to: to,
-        scene: scene,
-        model: model,
-        prompt: prompt,
-      );
+    text: value,
+    from: from,
+    to: to,
+    scene: scene,
+    model: model,
+    prompt: prompt,
+  );
 
   /// 缓存键后缀 = 文本 + 语言 + 模型 + prompt（由调用方拼上 providerId）。
-  String get cacheKey => '$from|$to|${scene.name}|${model ?? ''}|${prompt ?? ''}|$text';
+  String get cacheKey =>
+      '$from|$to|${scene.name}|${model ?? ''}|${prompt ?? ''}|$text';
 }
 
 class TranslateResult {
@@ -103,6 +104,7 @@ class TranslateException implements Exception {
   final String? code;
 
   @override
-  String toString() =>
-      code == null ? 'TranslateException: $message' : 'TranslateException[$code]: $message';
+  String toString() => code == null
+      ? 'TranslateException: $message'
+      : 'TranslateException[$code]: $message';
 }

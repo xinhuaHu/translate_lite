@@ -9,7 +9,17 @@ class TextChunker {
   final int minChars;
 
   static const Set<String> _boundaries = <String>{
-    '\n', '。', '！', '？', '；', '，', '.', '!', '?', ';', ',',
+    '\n',
+    '。',
+    '！',
+    '？',
+    '；',
+    '，',
+    '.',
+    '!',
+    '?',
+    ';',
+    ',',
   };
 
   bool needsChunking(String text) => text.length > maxChars;
@@ -28,13 +38,16 @@ class TextChunker {
     }
 
     for (final segment in _segments(text)) {
-      if (buffer.length + segment.length > maxChars && buffer.length >= minChars) {
+      if (buffer.length + segment.length > maxChars &&
+          buffer.length >= minChars) {
         flush();
       }
       if (segment.length > maxChars) {
         // 单段超长（无标点的长串）硬切
         for (var i = 0; i < segment.length; i += maxChars) {
-          final end = (i + maxChars < segment.length) ? i + maxChars : segment.length;
+          final end = (i + maxChars < segment.length)
+              ? i + maxChars
+              : segment.length;
           chunks.add(segment.substring(i, end));
         }
         continue;
@@ -58,7 +71,9 @@ class TextChunker {
       if (lastChar == '\n' || lastChar == ' ') {
         buffer.write(part);
       } else {
-        buffer..write(' ')..write(part);
+        buffer
+          ..write(' ')
+          ..write(part);
       }
     }
     return buffer.toString();

@@ -8,7 +8,8 @@ import 'package:translate_lite/translate/models.dart';
 
 import 'fake_js_runtime.dart';
 
-String manifestJson({required String id, String entry = 'index.js'}) => jsonEncode(<String, Object>{
+String manifestJson({required String id, String entry = 'index.js'}) =>
+    jsonEncode(<String, Object>{
       'id': id,
       'name': id,
       'entry': entry,
@@ -21,11 +22,14 @@ void main() {
   setUp(() {
     root = Directory.systemTemp.createTempSync('ftl_plugins_');
     final good = Directory('${root.path}/good')..createSync();
-    File('${good.path}/manifest.json').writeAsStringSync(manifestJson(id: 'good'));
-    File('${good.path}/index.js').writeAsStringSync('function translate(t) { return t; }');
+    File('${good.path}/manifest.json')
+        .writeAsStringSync(manifestJson(id: 'good'));
+    File('${good.path}/index.js')
+        .writeAsStringSync('function translate(t) { return t; }');
 
     final broken = Directory('${root.path}/broken')..createSync();
-    File('${broken.path}/manifest.json').writeAsStringSync(manifestJson(id: 'mismatch'));
+    File('${broken.path}/manifest.json')
+        .writeAsStringSync(manifestJson(id: 'mismatch'));
 
     Directory('${root.path}/empty').createSync();
   });
@@ -45,13 +49,18 @@ void main() {
   });
 
   test('目录不存在返回空列表', () async {
-    final loader = PluginLoader(runtime: FakeJsRuntime((f, a, g) async => 'x'), fetch: HostFetch());
+    final loader = PluginLoader(
+      runtime: FakeJsRuntime((f, a, g) async => 'x'),
+      fetch: HostFetch(),
+    );
     expect(await loader.scan('${root.path}/nope'), isEmpty);
   });
 
   test('加载后可当普通 provider 翻译', () async {
     final loader = PluginLoader(
-      runtime: FakeJsRuntime((f, a, g) async => <String, Object?>{'text': 'translated'}),
+      runtime: FakeJsRuntime(
+        (f, a, g) async => <String, Object?>{'text': 'translated'},
+      ),
       fetch: HostFetch(),
     );
     final manifests = await loader.scan(root.path);
@@ -63,11 +72,20 @@ void main() {
 
   test('入口文件缺失报 missing_entry', () async {
     File('${root.path}/good/index.js').deleteSync();
-    final loader = PluginLoader(runtime: FakeJsRuntime((f, a, g) async => 'x'), fetch: HostFetch());
+    final loader = PluginLoader(
+      runtime: FakeJsRuntime((f, a, g) async => 'x'),
+      fetch: HostFetch(),
+    );
     final manifests = await loader.scan(root.path);
     expect(
       () => loader.load(root.path, manifests.single),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'missing_entry')),
+      throwsA(
+        isA<TranslateException>().having(
+          (e) => e.code,
+          'code',
+          'missing_entry',
+        ),
+      ),
     );
   });
 }

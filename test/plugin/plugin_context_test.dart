@@ -6,7 +6,10 @@ import 'package:translate_lite/plugin/plugin_manifest.dart';
 import 'package:translate_lite/translate/host_fetch.dart';
 import 'package:translate_lite/translate/models.dart';
 
-PluginManifest buildManifest({List<String> network = const <String>[], int timeoutMs = 5000}) {
+PluginManifest buildManifest({
+  List<String> network = const <String>[],
+  int timeoutMs = 5000,
+}) {
   return PluginManifest.parse(
     jsonEncode(<String, Object>{
       'id': 'demo',
@@ -21,17 +24,30 @@ PluginManifest buildManifest({List<String> network = const <String>[], int timeo
   );
 }
 
-HostFetch okFetch(String body, {Duration hostTimeout = const Duration(seconds: 30)}) => HostFetch(
-      policy: FetchPolicy(timeout: hostTimeout),
-      transport: (request) async => HttpTransportResponse(statusCode: 200, body: body),
-    );
+HostFetch okFetch(
+  String body, {
+  Duration hostTimeout = const Duration(seconds: 30),
+}) => HostFetch(
+  policy: FetchPolicy(timeout: hostTimeout),
+  transport: (request) async =>
+      HttpTransportResponse(statusCode: 200, body: body),
+);
 
 void main() {
   test('未授权域名被拒绝', () async {
-    final context = PluginContext(manifest: buildManifest(), fetch: okFetch('ok'));
+    final context = PluginContext(
+      manifest: buildManifest(),
+      fetch: okFetch('ok'),
+    );
     expect(
       () => context.fetchText('https://api.example.com/v1'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'host_not_allowed')),
+      throwsA(
+        isA<TranslateException>().having(
+          (e) => e.code,
+          'code',
+          'host_not_allowed',
+        ),
+      ),
     );
   });
 
@@ -40,7 +56,10 @@ void main() {
       manifest: buildManifest(network: <String>['api.example.com']),
       fetch: okFetch('{"ok":true}'),
     );
-    expect(await context.fetchText('https://api.example.com/v1'), '{"ok":true}');
+    expect(
+      await context.fetchText('https://api.example.com/v1'),
+      '{"ok":true}',
+    );
   });
 
   test('返回体超过插件上限被拒绝', () async {
@@ -50,7 +69,9 @@ void main() {
     );
     expect(
       () => context.fetchText('https://api.example.com/v1'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'too_large')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'too_large'),
+      ),
     );
   });
 
@@ -61,7 +82,9 @@ void main() {
     );
     expect(
       () => context.fetchText('file:///etc/passwd'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'bad_scheme')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'bad_scheme'),
+      ),
     );
   });
 
@@ -74,17 +97,25 @@ void main() {
       },
     );
     final context = PluginContext(
-      manifest: buildManifest(network: <String>['api.example.com'], timeoutMs: 60000),
+      manifest: buildManifest(
+        network: <String>['api.example.com'],
+        timeoutMs: 60000,
+      ),
       fetch: fetch,
     );
     expect(
       () => context.fetchText('https://api.example.com/v1'),
-      throwsA(isA<TranslateException>().having((e) => e.code, 'code', 'timeout')),
+      throwsA(
+        isA<TranslateException>().having((e) => e.code, 'code', 'timeout'),
+      ),
     );
   });
 
   test('log 写入宿主日志缓冲', () {
-    final context = PluginContext(manifest: buildManifest(), fetch: okFetch('ok'));
+    final context = PluginContext(
+      manifest: buildManifest(),
+      fetch: okFetch('ok'),
+    );
     context.log('hello');
     expect(context.logMessages, <String>['hello']);
     expect(context.logs.single.pluginId, 'demo');

@@ -74,7 +74,10 @@ class FlutterJsSandbox implements JsSandbox {
   Future<void> evaluate(String source) async {
     final result = _runtime.evaluate(source);
     if (result.isError) {
-      throw TranslateException('插件 $pluginId 加载失败: ${result.stringResult}', code: 'js_error');
+      throw TranslateException(
+        '插件 $pluginId 加载失败: ${result.stringResult}',
+        code: 'js_error',
+      );
     }
   }
 
@@ -87,13 +90,21 @@ class FlutterJsSandbox implements JsSandbox {
     try {
       final raw = _runtime.evaluate(code);
       if (raw.isError) {
-        throw TranslateException('插件 $pluginId 执行异常: ${raw.stringResult}', code: 'js_error');
+        throw TranslateException(
+          '插件 $pluginId 执行异常: ${raw.stringResult}',
+          code: 'js_error',
+        );
       }
       final resolved = await _runtime.handlePromise(raw).timeout(callTimeout);
       final envelope = jsonDecode(resolved.stringResult);
       if (envelope is! Map || envelope['ok'] != true) {
-        final message = envelope is Map ? envelope['error'] : resolved.stringResult;
-        throw TranslateException('插件 $pluginId 执行异常: $message', code: 'js_error');
+        final message = envelope is Map
+            ? envelope['error']
+            : resolved.stringResult;
+        throw TranslateException(
+          '插件 $pluginId 执行异常: $message',
+          code: 'js_error',
+        );
       }
       return envelope['value'];
     } on TranslateException {
@@ -151,7 +162,8 @@ class FlutterJsSandbox implements JsSandbox {
     }
   }
 
-  String _bootstrapScript() => '''
+  String _bootstrapScript() =>
+      '''
 globalThis.pluginId = ${jsonEncode(pluginId)};
 globalThis.config = ${jsonEncode(globals['config'] ?? const <String, String>{})};
 globalThis.__hostPending = {};
