@@ -3,6 +3,27 @@ import 'package:translate_lite/translate/host_fetch.dart';
 import 'package:translate_lite/translate/models.dart';
 
 void main() {
+  test('postJson 声明 utf-8 并以字符串编码请求体', () async {
+    String? contentType;
+    String? body;
+    final fetch = HostFetch(
+      transport: (request) async {
+        contentType = request.headers['content-type'];
+        body = request.body;
+        return const HttpTransportResponse(statusCode: 200, body: '{}');
+      },
+    );
+
+    await fetch.postJson(
+      Uri.parse('https://api.deepseek.com/v1/chat/completions'),
+      <String, String>{'text': '中文'},
+      headers: <String, String>{'authorization': 'Bearer k'},
+    );
+
+    expect(contentType, contains('charset=utf-8'));
+    expect(body, contains('中文'));
+  });
+
   test('白名单外域名被拒绝', () async {
     final fetch = HostFetch(
       policy: const FetchPolicy(allowedHosts: <String>{'translate.googleapis.com'}),

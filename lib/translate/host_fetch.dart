@@ -90,7 +90,11 @@ class HostFetch {
       try {
         final req = await client.openUrl(request.method, request.url);
         request.headers.forEach(req.headers.set);
-        if (request.body != null) req.write(request.body);
+        if (request.body != null) {
+          // 必须写字节：HttpClientRequest.write 按 content-type 的 charset 编码，
+          // 没写 charset 时默认 latin1，中文会直接抛 "Contains invalid characters"
+          req.add(utf8.encode(request.body!));
+        }
         final res = await req.close();
         final body = await res.transform(utf8.decoder).join();
         return HttpTransportResponse(statusCode: res.statusCode, body: body);
@@ -133,7 +137,10 @@ class HostFetch {
     return send(
       url: url,
       method: 'POST',
-      headers: <String, String>{'content-type': 'application/json', ...headers},
+      headers: <String, String>{
+        'content-type': 'application/json; charset=utf-8',
+        ...headers,
+      },
       body: jsonEncode(payload),
     );
   }
