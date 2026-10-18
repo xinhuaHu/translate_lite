@@ -67,6 +67,38 @@ class TranslateService {
     return merged;
   }
 
+  /// 按优先级依次尝试多个 provider，前一个失败（网络/超时/端点不可达）就换下一个。
+  ///
+  /// [skip] 用来跳过没配好的引擎（比如 AI 没填 key），不会把它算成失败。
+  Future<TranslateResult> translateWithFallback(
+    List<String> chain,
+    TranslateRequest request, {
+    bool useCache = true,
+    bool Function(String providerId)? skip,
+  }) async {
+    TranslateException? lastError;
+    final tried = <String>[];
+
+    for (final providerId in chain) {
+      if (registry.byId(providerId) == null) continue;
+      if (skip != null && skip(providerId)) continue;
+      tried.add(providerId);
+      try {
+        return await translate(providerId, request, useCache: useCache);
+      } on TranslateException catch (e) {
+        // 配置类错误（缺 key）不该拿来说"服务不可用"，但也不该中断链条
+        if (e.code == 'missing_api_key') continue;
+        lastError = e;
+      }
+    }
+
+    if (lastError != null) throw lastError;
+    throw TranslateException(
+      tried.isEmpty ? '没有可用的翻译引擎（请先在设置里配置）' : '所有翻译引擎都失败了：${tried.join(' → ')}',
+      code: 'no_provider',
+    );
+  }
+
   /// OCR 场景：先本地轻量纠错，再送 provider。
   Future<TranslateResult> translateOcr(
     String providerId,

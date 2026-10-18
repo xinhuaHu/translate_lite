@@ -13,7 +13,7 @@ void main() {
 
   test('首次启动读到默认值', () {
     final config = HostConfig.load(File('${dir.path}/config.json'));
-    expect(config.providerId, 'google');
+    expect(config.providerId, 'auto');
     expect(config.targetLanguage, 'zh-CN');
   });
 
@@ -35,7 +35,7 @@ void main() {
   test('配置损坏时回落默认值而不是抛异常', () {
     final file = File('${dir.path}/config.json')..writeAsStringSync('{ broken');
     final config = HostConfig.load(file);
-    expect(config.providerId, 'google');
+    expect(config.providerId, 'auto');
   });
 
   test('自动换向开关与备用语言能存取', () {

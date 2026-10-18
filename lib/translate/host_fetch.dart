@@ -71,7 +71,8 @@ class HostFetch {
       : policy = policy ?? const FetchPolicy(),
         _customTransport = transport;
 
-  final FetchPolicy policy;
+  /// 白名单可随配置变化重建（比如用户把 AI 端点换成别家）。
+  FetchPolicy policy;
 
   /// 宿主级代理。设置面板改完直接生效，不需要重建 service。
   ProxyConfig? proxy;

@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../plugin/flutter_js_runtime.dart';
 import '../plugin/plugin_loader.dart';
+import '../translate/ai_presets.dart';
 import '../translate/host_fetch.dart';
 import '../translate/language_detector.dart';
 import '../translate/languages.dart';
@@ -45,18 +46,22 @@ class AppHost with TrayListener, WindowListener {
   final List<String> loadedPluginIds = <String>[];
 
   late final HostFetch fetch = HostFetch(
-    policy: const FetchPolicy(
-      allowedHosts: <String>{
-        GoogleTranslateProvider.host,
-        BingTranslateProvider.host,
-        'api.openai.com',
-      },
-      timeout: Duration(seconds: 12),
+    policy: FetchPolicy(
+      allowedHosts: defaultAllowedHosts(),
+      timeout: const Duration(seconds: 20),
       maxBytes: 1024 * 1024,
     ),
     // 用户开了代理就跟着走，没有则直连
     proxy: config.proxy,
   );
+
+  /// 默认放行：内置引擎 + 所有预设 AI 端点。
+  static Set<String> defaultAllowedHosts() => <String>{
+        GoogleTranslateProvider.host,
+        BingTranslateProvider.host,
+        for (final preset in kAiPresets)
+          if (Uri.tryParse(preset.baseUrl)?.host case final String host) host,
+      };
 
   late final TranslateService service =
       TranslateService(registry: registry, fetch: fetch);
@@ -70,7 +75,7 @@ class AppHost with TrayListener, WindowListener {
   /// 截图 OCR，可在测试里替换。
   ScreenshotOcr screenshot = const ScreenshotOcr();
 
-  String selectedProviderId = 'google';
+  String selectedProviderId = autoProviderId;
 
   static String _defaultPluginsDir() {
     final home = Platform.environment['HOME'] ?? '.';
@@ -182,6 +187,49 @@ class AppHost with TrayListener, WindowListener {
     }
   }
 
+  /// 用户可能填了任意 OpenAI 兼容端点，把它的域名也放进白名单。
+  void refreshFetchPolicy() {
+    final hosts = <String>{
+      ...defaultAllowedHosts(),
+      for (final provider in registry.all)
+        for (final field in provider.configFields)
+          if (field.key == 'baseUrl')
+            if (Uri.tryParse(config.providerConfigs[provider.id]?['baseUrl'] ?? '')?.host
+                case final String host) host,
+    };
+    fetch.policy = FetchPolicy(
+      allowedHosts: hosts,
+      timeout: fetch.policy.timeout,
+      maxBytes: fetch.policy.maxBytes,
+    );
+  }
+
+  /// 「自动」= 先用 Google，连不上再走 AI。
+  static const String autoProviderId = 'auto';
+  static const String autoProviderLabel = '自动（Google → AI）';
+
+  List<String> get providerChain {
+    if (selectedProviderId != autoProviderId) return <String>[selectedProviderId];
+    return <String>['google', 'ai'];
+  }
+
+  /// 界面上的引擎列表：第一项是「自动」，其余是真实 provider。
+  List<({String id, String label, bool needsConfig})> get providerOptions =>
+      <({String id, String label, bool needsConfig})>[
+        (id: autoProviderId, label: autoProviderLabel, needsConfig: false),
+        for (final provider in registry.all)
+          (
+            id: provider.id,
+            label: provider.displayName,
+            needsConfig: providerNeedsConfig(provider.id),
+          ),
+      ];
+
+  bool needsConfigFor(String providerId) {
+    if (providerId == autoProviderId) return false;
+    return providerNeedsConfig(providerId);
+  }
+
   /// 把已保存的配置注入所有 provider。
   Future<void> applyProviderConfigs() async {
     for (final provider in registry.all) {
@@ -189,6 +237,7 @@ class AppHost with TrayListener, WindowListener {
         ProviderConfig(config.providerConfigs[provider.id] ?? const <String, String>{}),
       );
     }
+    refreshFetchPolicy();
   }
 
   /// 需要 apiKey 但还没填 —— UI 据此弹设置面板。
@@ -205,6 +254,7 @@ class AppHost with TrayListener, WindowListener {
     config.providerConfigs[providerId] = Map<String, String>.from(values);
     config.save();
     await registry.byId(providerId)?.init(ProviderConfig(values));
+    refreshFetchPolicy();
     status.value = '已保存 $providerId 配置';
   }
 
@@ -452,17 +502,19 @@ class AppHost with TrayListener, WindowListener {
     status.value = '翻译中…（$id · '
         '${languageLabel(decision.guess.code)}→${languageLabel(decision.to)}）';
     try {
-      final result = scene == TranslateScene.ocr
-          ? await service.translateOcr(id, text, from: decision.from, to: decision.to)
-          : await service.translate(
-              id,
-              TranslateRequest(
-                text: text,
-                from: decision.from,
-                to: decision.to,
-                scene: scene,
-              ),
-            );
+      final request = TranslateRequest(
+        text: text,
+        from: decision.from,
+        to: decision.to,
+        scene: scene,
+      );
+      final result = await service.translateWithFallback(
+        providerChain,
+        scene == TranslateScene.ocr
+            ? request.replaceText(TranslateService.normalizeOcrText(text))
+            : request,
+        skip: needsConfigFor,
+      );
       output.value = result.text;
       status.value = '${result.providerId} · '
           '${languageLabel(decision.from)}→${languageLabel(decision.to)}'

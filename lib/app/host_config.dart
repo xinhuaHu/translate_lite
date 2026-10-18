@@ -9,7 +9,7 @@ class HostConfig {
   HostConfig({
     required this.file,
     this.proxyUrl,
-    this.providerId = 'google',
+    this.providerId = 'auto',
     this.sourceLanguage = 'auto',
     this.targetLanguage = 'zh-CN',
     this.hotkey = 'meta+shift+T',
@@ -54,7 +54,7 @@ class HostConfig {
           return HostConfig(
             file: target,
             proxyUrl: decoded['proxy'] as String?,
-            providerId: (decoded['provider'] as String?) ?? 'google',
+            providerId: (decoded['provider'] as String?) ?? 'auto',
             sourceLanguage: (decoded['sourceLanguage'] as String?) ?? 'auto',
             targetLanguage: (decoded['targetLanguage'] as String?) ?? 'zh-CN',
             hotkey: (decoded['hotkey'] as String?) ?? 'meta+shift+T',

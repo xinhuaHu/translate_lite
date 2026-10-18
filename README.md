@@ -8,7 +8,7 @@
 |---|---|
 | 划词翻译 | 选中任意文字按默认 `⌘⇧T`，宿主模拟一次 `⌘C` 抓取选区后翻译 |
 | 截图翻译 | 按默认 `⌘⇧O`，框选屏幕区域，走系统 Vision **离线 OCR**，再翻译 |
-| 翻译引擎 | Google（免密钥）/ Bing / **AI（任意 OpenAI 兼容端点，内置 6 家预设）** / JS 插件 |
+| 翻译引擎 | **自动（Google 优先，连不上自动降级 AI）** / Google / AI（任意 OpenAI 兼容端点，6 家预设）/ Bing / JS 插件 |
 | 自动换向 | 源语言与目标语言相同时自动切换方向（中→英、英→中，备用语言可配） |
 | 语言选择 | 源语言／目标语言各 14 种常用语言，支持「自动检测」「自动选择」 |
 | 网络代理 | 设置面板可配，改完立即生效 |
@@ -46,6 +46,11 @@ FTL_POS=20,140     # 指定窗口初始位置
 ```bash
 export https_proxy=http://127.0.0.1:7890 http_proxy=http://127.0.0.1:7890   # 换成你自己的代理端口
 FTL_LIVE=1 flutter test test/integration/live_translate_test.dart
+
+# AI 真实调用（key 从应用配置里读，不落仓库）
+FTL_LIVE_AI=1 flutter test test/integration/live_ai_test.dart
+# 回退链路真实验证（故意挡住 Google 域名，看是否降级到 AI）
+FTL_LIVE_AI=1 flutter test test/integration/live_fallback_test.dart
 ```
 
 ## 打包
@@ -184,6 +189,17 @@ function translate(text, ctx) {          // ctx: { from, to, scene }
 | 通义千问 | `dashscope.aliyuncs.com/compatible-mode/v1/...` | `qwen-turbo` | 是 |
 | 本地 Ollama | `127.0.0.1:11434/v1/chat/completions` | `qwen2.5:7b` | **否** |
 | 自定义 | 自己填 | 自己填 | 按需 |
+
+### 自动降级（默认）
+
+引擎下拉默认是 **「自动（Google → AI）」**：
+
+1. 先用 Google（免密钥、免费、最快）
+2. Google 不可访问（域名被墙 / 超时 / 5xx）时，自动换 AI 再试一次
+3. 没填 AI Key 就直接跳过 AI，不会因为"没配置"而报错
+4. 状态栏会显示**实际出结果的是哪个引擎**（`google · 中文→英语` / `ai · 中文→英语`）
+
+一次请求只会命中一个引擎，不会两边都发；缓存按"引擎 + 文本 + 语言"分别记。
 
 ### 提示词设计
 

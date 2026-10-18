@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../app/app_host.dart';
-import '../translate/translate_provider.dart';
 import 'app_widgets.dart';
 import 'language_bar.dart';
 import 'settings_page.dart';
@@ -101,7 +100,6 @@ class _TranslatePageState extends State<TranslatePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final providers = widget.host.registry.all;
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -244,9 +242,8 @@ class _TranslatePageState extends State<TranslatePage> {
                 ),
                 const SizedBox(height: 10),
                 _ProviderBar(
-                  providers: providers,
+                  options: widget.host.providerOptions,
                   currentId: widget.host.selectedProviderId,
-                  needsConfig: widget.host.providerNeedsConfig,
                   onSelected: (id) {
                     widget.host.selectedProviderId = id;
                     _lastTranslated = '';
@@ -268,43 +265,42 @@ class _TranslatePageState extends State<TranslatePage> {
 /// 底部引擎选择条。
 class _ProviderBar extends StatelessWidget {
   const _ProviderBar({
-    required this.providers,
+    required this.options,
     required this.currentId,
-    required this.needsConfig,
     required this.onSelected,
   });
 
-  final List<TranslateProvider> providers;
+  final List<({String id, String label, bool needsConfig})> options;
   final String currentId;
-  final bool Function(String providerId) needsConfig;
   final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final ids = providers.map((provider) => provider.id).toList(growable: false);
+
+    String labelOf(String id) =>
+        options.where((option) => option.id == id).firstOrNull?.label ?? id;
 
     return Container(
       decoration: boxDecoration(scheme),
       child: CompactSelect<String>(
         value: currentId,
-        items: ids,
-        labelOf: (id) =>
-            providers.where((provider) => provider.id == id).firstOrNull?.displayName ?? id,
+        items: options.map((option) => option.id).toList(growable: false),
+        labelOf: labelOf,
         leading: Icon(Icons.auto_awesome_outlined, size: 16, color: scheme.primary),
         onSelected: onSelected,
         itemBuilder: (id) {
-          final provider = providers.where((p) => p.id == id).firstOrNull;
+          final option = options.where((o) => o.id == id).firstOrNull;
           return Row(
             children: <Widget>[
               Expanded(
                 child: Text(
-                  provider?.displayName ?? id,
+                  option?.label ?? id,
                   style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
                 ),
               ),
-              if (needsConfig(id))
+              if (option?.needsConfig ?? false)
                 Text('未配置', style: theme.textTheme.bodySmall),
             ],
           );
