@@ -41,6 +41,10 @@ class AppHost with TrayListener, WindowListener {
 
   /// 抓不到文字时的提示，UI 用它显示「提示 / 如何解决」那一块。
   final ValueNotifier<String?> hint = ValueNotifier<String?>(null);
+
+  /// 输入框内容是不是宿主塞进去的（划词/截图抓来的），
+  /// 界面据此跳过自动翻译，避免同一次抓取被翻译两遍。
+  bool inputFromHost = false;
   final ValueNotifier<String> output = ValueNotifier<String>('');
   final ValueNotifier<String> status = ValueNotifier<String>('就绪');
   final List<String> loadedPluginIds = <String>[];
@@ -391,6 +395,7 @@ class AppHost with TrayListener, WindowListener {
     debugPrint('[ocr] 识别到 ${text.length} 个字符');
     log.write('[ocr] 识别到 ${text.length} 个字符');
     await showWindow();
+    inputFromHost = true;
     input.value = text;
     await translateText(text, scene: TranslateScene.ocr);
   }
@@ -471,6 +476,7 @@ class AppHost with TrayListener, WindowListener {
     hint.value = null;
 
     await showWindow();
+    inputFromHost = true;
     input.value = text;
     await translateText(text, scene: TranslateScene.selection);
   }
@@ -516,6 +522,11 @@ class AppHost with TrayListener, WindowListener {
         skip: needsConfigFor,
       );
       output.value = result.text;
+      log.write('[translate] provider=${result.providerId} '
+          '${languageLabel(decision.from)}->${languageLabel(decision.to)} '
+          'chars=${text.length} cached=${result.fromCache} '
+          'chunks=${result.chunkCount}');
+      debugPrint('[translate] provider=${result.providerId}');
       status.value = '${result.providerId} · '
           '${languageLabel(decision.from)}→${languageLabel(decision.to)}'
           '${decision.switched ? "（自动换向）" : ""}'

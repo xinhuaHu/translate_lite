@@ -49,6 +49,14 @@ class _TranslatePageState extends State<TranslatePage> {
     _controller
       ..text = value
       ..selection = TextSelection.collapsed(offset: value.length);
+
+    if (widget.host.inputFromHost) {
+      // 划词/截图已经由宿主翻译过了，别再触发一次
+      widget.host.inputFromHost = false;
+      _lastTranslated = value;
+      _debounce?.cancel();
+      return;
+    }
     _scheduleTranslate();
   }
 
